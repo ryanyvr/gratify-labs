@@ -1,7 +1,7 @@
 "use client";
 
 import { KPICard } from "@/components/repricing/ui/KPICard";
-import { bpsColor, formatBPS, formatCurrency, formatEffRate } from "@/lib/repricing/formatters";
+import { formatBPS, formatCurrency, formatEffRate } from "@/lib/repricing/formatters";
 import type { PortfolioMerchant } from "@/lib/repricing/types";
 
 interface PortfolioKPIsProps {
@@ -26,15 +26,9 @@ export function PortfolioKPIs({ data }: PortfolioKPIsProps) {
       <KPICard
         label="Avg Markup"
         value={formatBPS(avgMarkupBps)}
-        valueClassName={bpsColor(avgMarkupBps)}
+        valueClassName={avgMarkupBps >= 65 ? "text-green-600" : "text-red-600"}
         subtitle="vs 65 BPS target"
-        subtitleClassName={
-          avgMarkupBps <= 65
-            ? "text-green-600"
-            : avgMarkupBps <= 78
-              ? "text-amber-600"
-              : "text-red-600"
-        }
+        subtitleClassName={avgMarkupBps >= 65 ? "text-green-600" : "text-red-600"}
       />
       <KPICard label="Avg Effective Rate" value={formatEffRate(avgEffectiveRate)} />
     </div>

@@ -19,8 +19,8 @@ export default async function RePricingDashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Portfolio Health" subtitle="Re-Pricing Dashboard" />
-      <PortfolioKPIs data={portfolioData} />
       <PartnerCards data={partnerData} />
+      <PortfolioKPIs data={portfolioData} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Card className="flex h-full items-center justify-center p-5 text-sm text-muted-foreground">
