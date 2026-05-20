@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Bar,
   BarChart,
@@ -11,16 +11,15 @@ import {
   YAxis,
 } from "recharts";
 
+import { usePeriod, type Period } from "@/components/shell/PeriodContext";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatCurrency } from "@/lib/repricing/formatters";
 import type { MonthlySummary } from "@/lib/repricing/types";
 
-type PeriodOption = 3 | 6 | 12 | 0;
-
 interface WaterfallChartProps {
   data: MonthlySummary[];
-  period: PeriodOption;
+  period: Period;
 }
 
 interface WaterfallBar {
@@ -30,7 +29,7 @@ interface WaterfallBar {
   color: string;
 }
 
-const PERIOD_OPTIONS: Array<{ value: PeriodOption; label: string }> = [
+const PERIOD_OPTIONS: Array<{ value: Period; label: string }> = [
   { value: 3, label: "3mo" },
   { value: 6, label: "6mo" },
   { value: 12, label: "12mo" },
@@ -55,19 +54,19 @@ function toChartRows(bars: Array<{ label: string[]; range: [number, number]; col
 }
 
 export function WaterfallChart({ data, period }: WaterfallChartProps) {
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>(period);
+  const { setPeriod } = usePeriod();
 
   const scopedData = useMemo(() => {
     const sorted = [...data].sort(
       (a, b) => new Date(a.month).getTime() - new Date(b.month).getTime(),
     );
 
-    if (selectedPeriod === 0) {
+    if (period === 0) {
       return sorted;
     }
 
-    return sorted.slice(-selectedPeriod);
-  }, [data, selectedPeriod]);
+    return sorted.slice(-period);
+  }, [data, period]);
 
   const chartData = useMemo<WaterfallBar[]>(() => {
     const allIn = sumBy(scopedData, (row) => row.total_fees) + sumBy(scopedData, (row) => row.monthly_fees);
@@ -120,12 +119,13 @@ export function WaterfallChart({ data, period }: WaterfallChartProps) {
       <CardHeader className="border-b">
         <CardTitle>Fee Waterfall</CardTitle>
         <CardAction>
+          {/* TODO: per-card waterfall period pills that override global period without updating shell */}
           <ToggleGroup
             type="single"
-            value={String(selectedPeriod)}
+            value={String(period)}
             onValueChange={(value) => {
               if (value) {
-                setSelectedPeriod(Number(value) as PeriodOption);
+                setPeriod(Number(value) as Period);
               }
             }}
           >

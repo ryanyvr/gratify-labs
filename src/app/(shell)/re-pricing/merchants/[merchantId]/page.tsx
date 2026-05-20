@@ -7,7 +7,7 @@ import { MonthlyTrendChart } from "@/components/repricing/MonthlyTrendChart";
 import { NetworkFeesTable } from "@/components/repricing/NetworkFeesTable";
 import { ScenarioWorkbench } from "@/components/repricing/ScenarioWorkbench";
 import { VolumeDonut } from "@/components/repricing/VolumeDonut";
-import { WaterfallChart } from "@/components/repricing/WaterfallChart";
+import { WaterfallWithPeriod } from "@/components/repricing/WaterfallWithPeriod";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -146,7 +146,7 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
 
       <div className="grid grid-cols-2 gap-5">
         <MonthlyTrendChart data={monthlyData} />
-        <WaterfallChart data={monthlyData} period={12} />
+        <WaterfallWithPeriod data={monthlyData} />
       </div>
 
       <ScenarioWorkbench data={monthlyData} targetBps={targetBps} />
