@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/repricing/formatters";
+import { formatBPS, formatCurrency, formatEffRate } from "@/lib/repricing/formatters";
 import { cn } from "@/lib/utils";
 import type { PartnerSummary } from "@/lib/repricing/types";
 
@@ -17,9 +17,13 @@ export function PartnerCards({ data }: PartnerCardsProps) {
   return (
     <div className="grid grid-cols-3 gap-5">
       {data.map((partner) => {
-        const target = partner.target_bps ?? 65;
-        const gap = partner.actual_bps - target;
-        const pctOfTarget = target > 0 ? (partner.actual_bps / target) * 100 : 0;
+        const targetBps = partner.target_bps ?? 62;
+        const progressTarget = partner.target_bps ?? 65;
+        const avgEffRate =
+          partner.total_volume > 0 ? partner.total_fees / partner.total_volume : 0;
+        const gap = partner.actual_bps - progressTarget;
+        const pctOfTarget =
+          progressTarget > 0 ? (partner.actual_bps / progressTarget) * 100 : 0;
 
         return (
           <Card
@@ -42,15 +46,12 @@ export function PartnerCards({ data }: PartnerCardsProps) {
                 {partner.partner_name.charAt(0)}
               </div>
               <h3 className="mt-3 text-lg font-semibold text-foreground">{partner.partner_name}</h3>
-              <p className="text-sm text-muted-foreground">{partner.mcc_description ?? "N/A"}</p>
+              <div className="text-[11px] text-muted-foreground">
+                MCC {partner.mcc ?? "—"} · {partner.mcc_description ?? "Mixed"} ·{" "}
+                {partner.merchant_count} merchants
+              </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Merchants
-                  </div>
-                  <div className="mt-0.5 text-[15px] font-extrabold">{partner.merchant_count}</div>
-                </div>
+              <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
                 <div>
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Volume
@@ -61,18 +62,29 @@ export function PartnerCards({ data }: PartnerCardsProps) {
                 </div>
                 <div>
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Avg Margin
+                    Avg Effective Rate
                   </div>
                   <div className="mt-0.5 text-[15px] font-extrabold">
-                    {partner.actual_bps.toFixed(1)} BPS
+                    {formatEffRate(avgEffRate)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Net Revenue
+                    Target BPS
                   </div>
-                  <div className="mt-0.5 text-[15px] font-extrabold">
-                    {formatCurrency(partner.total_markup)}
+                  <div className="mt-0.5 text-[15px] font-extrabold">{formatBPS(targetBps)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Avg Margin BPS
+                  </div>
+                  <div
+                    className={cn(
+                      "mt-0.5 text-[15px] font-extrabold",
+                      partner.actual_bps >= targetBps ? "text-green-600" : "text-red-600",
+                    )}
+                  >
+                    {formatBPS(partner.actual_bps)}
                   </div>
                 </div>
               </div>
