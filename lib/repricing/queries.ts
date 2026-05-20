@@ -4,6 +4,7 @@ import type {
   MonthlySummary,
   NetworkFeeSummary,
   PartnerSummary,
+  PortfolioChartPoint,
   PortfolioMerchant,
 } from "./types";
 
@@ -19,6 +20,34 @@ export async function getPortfolioSummary(): Promise<PortfolioMerchant[]> {
 
   assertNoSupabaseError(error, "getPortfolioSummary");
   return (data ?? []) as PortfolioMerchant[];
+}
+
+export async function getPortfolioMonthly(): Promise<PortfolioChartPoint[]> {
+  const supabase = getRepricingSupabase();
+  const { data, error } = await supabase
+    .from("mv_monthly_summary")
+    .select("month, volume, markup")
+    .eq("org_id", ORG_ID)
+    .order("month", { ascending: true });
+
+  assertNoSupabaseError(error, "getPortfolioMonthly");
+
+  const byMonth = new Map<string, { volume: number; markup: number }>();
+  for (const row of data ?? []) {
+    const month = String(row.month);
+    const existing = byMonth.get(month) ?? { volume: 0, markup: 0 };
+    existing.volume += Number(row.volume);
+    existing.markup += Number(row.markup);
+    byMonth.set(month, existing);
+  }
+
+  return Array.from(byMonth.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, totals]) => ({
+      month,
+      volume: totals.volume,
+      markup_bps: totals.volume > 0 ? (totals.markup / totals.volume) * 10000 : 0,
+    }));
 }
 
 export async function getPartnerSummary(): Promise<PartnerSummary[]> {

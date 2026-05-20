@@ -1,20 +1,36 @@
 import { Leaderboard } from "@/components/repricing/Leaderboard";
 import { MerchantSearch } from "@/components/repricing/MerchantSearch";
 import { PartnerCards } from "@/components/repricing/PartnerCards";
+import { PortfolioChart } from "@/components/repricing/PortfolioChart";
 import { PortfolioKPIs } from "@/components/repricing/PortfolioKPIs";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/repricing/ui/PageHeader";
-import { getPartnerSummary, getPortfolioSummary } from "@/lib/repricing/queries";
+import {
+  getPartnerSummary,
+  getPortfolioMonthly,
+  getPortfolioSummary,
+} from "@/lib/repricing/queries";
+import type { PartnerSummary, PortfolioChartPoint } from "@/lib/repricing/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function RePricingDashboardPage() {
   // TODO: filter portfolio data by usePeriod() — see GRA-56
-  const [portfolioData, partnerData] = await Promise.all([
+  const [portfolioData, partnerData, monthlyData] = await Promise.all([
     getPortfolioSummary(),
     getPartnerSummary(),
+    getPortfolioMonthly(),
   ]);
+
+  const chartData: PortfolioChartPoint[] =
+    monthlyData.length > 0
+      ? monthlyData
+      : // TODO: add monthly portfolio aggregate query for real month-by-month chart — see GRA-56
+        partnerData.map((partner: PartnerSummary) => ({
+          month: partner.partner_name,
+          volume: partner.total_volume,
+          markup_bps: partner.actual_bps,
+        }));
 
   return (
     <div className="space-y-6">
@@ -23,9 +39,7 @@ export default async function RePricingDashboardPage() {
       <PortfolioKPIs data={portfolioData} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card className="flex h-full items-center justify-center p-5 text-sm text-muted-foreground">
-            Portfolio volume chart — coming soon
-          </Card>
+          <PortfolioChart data={chartData} targetBps={65} />
         </div>
         <Leaderboard data={portfolioData} />
       </div>

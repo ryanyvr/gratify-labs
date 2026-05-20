@@ -26,6 +26,12 @@ export interface PortfolioMerchant {
   mcc_description?: string | null;
 }
 
+export interface PortfolioChartPoint {
+  month: string;
+  volume: number;
+  markup_bps: number;
+}
+
 export interface PartnerSummary {
   org_id: string;
   partner_name: string;
