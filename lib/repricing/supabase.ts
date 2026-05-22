@@ -35,8 +35,17 @@ export function getRepricingSupabase(): SupabaseClient {
   const supabaseKey = serviceKey || anonKey;
 
   if (!supabaseUrl || !supabaseKey) {
+    const missing: string[] = [];
+    if (!supabaseUrl) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+    if (!serviceKey && !anonKey) {
+      missing.push("SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    } else if (!supabaseKey) {
+      missing.push("SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY (empty value)");
+    }
     throw new Error(
-      "Missing Supabase env for repricing. Set NEXT_PUBLIC_SUPABASE_URL and either SUPABASE_SERVICE_ROLE_KEY (server) or NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local / Vercel.",
+      `Missing Supabase env for repricing (${missing.join(", ")}). ` +
+        "Add them to .env.local in the project root, then restart `npm run dev`. " +
+        "Get values from Supabase → Project Settings → API.",
     );
   }
   client = createClient(supabaseUrl, supabaseKey);

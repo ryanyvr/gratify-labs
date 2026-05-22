@@ -1,27 +1,20 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
-import { FeeDecomposition } from "@/components/repricing/FeeDecomposition";
 import { MonthlyDataTable } from "@/components/repricing/MonthlyDataTable";
 import { MonthlyTrendChart } from "@/components/repricing/MonthlyTrendChart";
-import { NetworkFeesTable } from "@/components/repricing/NetworkFeesTable";
 import { ScenarioWorkbench } from "@/components/repricing/ScenarioWorkbench";
-import { VolumeDonut } from "@/components/repricing/VolumeDonut";
 import { WaterfallWithPeriod } from "@/components/repricing/WaterfallWithPeriod";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   bpsColor,
   formatBPS,
   formatCurrency,
-  formatCurrencyExact,
   formatEffRate,
   formatNumber,
+  gapColor,
+  gapStatus,
 } from "@/lib/repricing/formatters";
 import {
-  getMerchantFeeDecomp,
   getMerchantMonthly,
-  getMerchantNetworkFees,
   getPartnerTargetBps,
 } from "@/lib/repricing/queries";
 import { assertNoSupabaseError, getRepricingSupabase } from "@/lib/repricing/supabase";
@@ -40,8 +33,7 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
   const { merchantId: encodedMerchantId } = await params;
   const merchantId = decodeURIComponent(encodedMerchantId);
 
-  // TODO: filter portfolio data by usePeriod() — see GRA-56
-  const [{ data: merchant, error }, monthlyData, feeData, networkFees] = await Promise.all([
+  const [{ data: merchant, error }, monthlyData] = await Promise.all([
     getRepricingSupabase()
       .from("mv_portfolio_summary")
       .select("*")
@@ -49,117 +41,147 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
       .eq("merchant_id", merchantId)
       .single<PortfolioMerchant>(),
     getMerchantMonthly(merchantId),
-    getMerchantFeeDecomp(merchantId),
-    getMerchantNetworkFees(merchantId),
   ]);
 
   assertNoSupabaseError(error, `Merchant profile (${merchantId})`);
-  if (!merchant) {
-    throw new Error(`Merchant not found: ${merchantId}`);
-  }
+  if (!merchant) throw new Error(`Merchant not found: ${merchantId}`);
 
   const targetBps = (await getPartnerTargetBps(merchant.partner_name, merchant.mcc)) ?? 62;
   const effRate =
     merchant.volume > 0 ? (merchant.total_fees + merchant.monthly_fees) / merchant.volume : 0;
   const gap = merchant.markup_bps - targetBps;
-  const statusLabel = gap >= 0 ? "On Target" : gap >= -10 ? "Below Target" : "Critical";
-  const statusVariant =
-    gap >= 0 ? "success" : gap >= -10 ? ("warning" as const) : ("danger" as const);
+  const status = gapStatus(gap);
+  const chipCls =
+    status === "On Target"
+      ? "gp-chip lg gp-chip-green"
+      : status === "Below Target"
+        ? "gp-chip lg gp-chip-yellow"
+        : "gp-chip lg gp-chip-red";
 
-  // TODO: add mcc_description to materialized view
   const mccDescription = merchant.mcc_description ?? "—";
+  const initials = merchant.merchant_name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("");
 
   return (
     <div className="space-y-5">
-      <Card className="p-5">
-        <CardContent className="p-0">
-          <div className="flex items-start justify-between">
-            <div>
-              <Link
-                href="/re-pricing/dashboard"
-                className="mb-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="h-3 w-3" />
-                Back to portfolio
-              </Link>
-              <h2 className="text-xl font-extrabold text-foreground">{merchant.merchant_name}</h2>
-              <div className="mt-0.5 text-[13px] text-muted-foreground">
-                {merchant.partner_name} · MCC {merchant.mcc ?? "—"} ({mccDescription}) ·{" "}
-                {merchant.pricing_type ?? "IC PLUS"} · {merchant.months_active ?? "—"} months
-              </div>
-            </div>
-            <Badge variant={statusVariant}>{statusLabel}</Badge>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-3 lg:grid-cols-6">
-            <div>
-              <div className="text-[11px] text-muted-foreground">LTM Volume</div>
-              <div className="mt-0.5 text-[17px] font-extrabold">{formatCurrency(merchant.volume)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-muted-foreground">Transactions</div>
-              <div className="mt-0.5 text-[17px] font-extrabold">{formatNumber(merchant.txn_count)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-muted-foreground">Effective Rate</div>
-              <div className="mt-0.5 text-[20px] font-extrabold">{formatEffRate(effRate)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-muted-foreground">Net Revenue</div>
-              <div
-                className={cn(
-                  "mt-0.5 text-[17px] font-extrabold",
-                  merchant.net_revenue >= 0 ? "text-green-600" : "text-red-600",
-                )}
-              >
-                {formatCurrencyExact(merchant.net_revenue)}
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] text-muted-foreground">Margin BPS</div>
-              <div
-                className={cn(
-                  "mt-0.5 text-[20px] font-extrabold",
-                  bpsColor(merchant.markup_bps, targetBps),
-                )}
-              >
-                {formatBPS(merchant.markup_bps)}
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] text-muted-foreground">
-                Gap to Target ({formatBPS(targetBps)})
-              </div>
-              <div
-                className={cn(
-                  "mt-0.5 text-[20px] font-extrabold",
-                  gap >= 0 ? "text-green-600" : gap >= -10 ? "text-amber-600" : "text-red-600",
-                )}
-              >
-                {gap > 0 ? "+" : ""}
-                {formatBPS(gap)}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-2 gap-5">
-        <MonthlyTrendChart data={monthlyData} />
-        <WaterfallWithPeriod data={monthlyData} />
+      {/* Breadcrumb */}
+      <div className="text-[13px] text-gp-fg-3">
+        <Link
+          href="/re-pricing/dashboard"
+          className="font-medium text-gp-primary hover:underline"
+        >
+          <i className="mdi mdi-arrow-left" style={{ verticalAlign: "-2px" }} /> Back to portfolio
+        </Link>
       </div>
 
-      <ScenarioWorkbench data={monthlyData} targetBps={targetBps} />
+      {/* Hero card */}
+      <div data-tour-id="detail-hero" className="rounded-xl border border-border bg-white p-6">
+        <div className="flex items-start justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gp-primary-25 text-[16px] font-semibold uppercase text-gp-primary">
+              {initials}
+            </span>
+            <div>
+              <h2 className="text-[22px] font-semibold text-gp-fg-1">
+                {merchant.merchant_name}
+              </h2>
+              <div className="mt-0.5 text-[13px] tracking-[0.2px] text-gp-fg-3">
+                {merchant.partner_name} · MCC {merchant.mcc ?? "—"} ({mccDescription}) ·{" "}
+                {(merchant.pricing_type ?? "IC_PLUS").replace("_", " ")} ·{" "}
+                {merchant.months_active ?? "—"} months
+              </div>
+            </div>
+          </div>
+          <span className={chipCls}>{status}</span>
+        </div>
+
+        {/* 6-stat grid */}
+        <div className="mt-6 grid grid-cols-6 gap-2 border-t border-gp-divider pt-5">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+              Volume
+            </label>
+            <div className="mt-1.5 text-[22px] font-semibold tabular-nums text-gp-fg-1">
+              {formatCurrency(merchant.volume)}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+              Transactions
+            </label>
+            <div className="mt-1.5 text-[22px] font-semibold tabular-nums text-gp-fg-1">
+              {formatNumber(merchant.txn_count)}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+              Effective Rate
+            </label>
+            <div className="mt-1.5 text-[22px] font-semibold tabular-nums text-gp-fg-1">
+              {formatEffRate(effRate)}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+              Net Revenue
+            </label>
+            <div
+              className={cn(
+                "mt-1.5 text-[22px] font-semibold tabular-nums",
+                merchant.net_revenue >= 0 ? "text-gp-success-200" : "text-gp-error-100",
+              )}
+            >
+              {formatCurrency(merchant.net_revenue)}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+              Margin BPS
+            </label>
+            <div
+              className={cn(
+                "mt-1.5 text-[22px] font-semibold tabular-nums",
+                bpsColor(merchant.markup_bps, targetBps),
+              )}
+            >
+              {formatBPS(merchant.markup_bps)}
+            </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+              Gap to target ({formatBPS(targetBps)})
+            </label>
+            <div
+              className={cn(
+                "mt-1.5 text-[22px] font-semibold tabular-nums",
+                gapColor(gap),
+              )}
+            >
+              {gap >= 0 ? "+" : ""}
+              {formatBPS(gap)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts side by side */}
+      <div className="grid grid-cols-2 gap-5">
+        <div data-tour-id="wf-chart">
+          <WaterfallWithPeriod data={monthlyData} />
+        </div>
+        <MonthlyTrendChart data={monthlyData} targetBps={targetBps} />
+      </div>
+
+      {/* Underlying data (collapsible) */}
       <MonthlyDataTable data={monthlyData} />
 
-      <div className="grid grid-cols-3 gap-5">
-        <div className="col-span-2">
-          <FeeDecomposition data={feeData} />
-        </div>
-        <VolumeDonut data={monthlyData} />
+      {/* Scenario builder + Email generator */}
+      <div data-tour-id="sc-table">
+        <ScenarioWorkbench data={monthlyData} targetBps={targetBps} />
       </div>
-
-      <NetworkFeesTable data={networkFees} />
     </div>
   );
 }

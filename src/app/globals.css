@@ -2,66 +2,120 @@
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #1a1a2e;
-  --popover: #ffffff;
-  --popover-foreground: #1a1a2e;
-  --primary: #e8573a;
-  --primary-foreground: #ffffff;
-  --secondary: #f5f5f7;
-  --secondary-foreground: #1a1a2e;
-  --muted: #f5f5f7;
-  --muted-foreground: #6b7280;
-  --accent: #f5f5f7;
-  --accent-foreground: #1a1a2e;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #e5e7eb;
-  --input: #e5e7eb;
-  --ring: #e8573a;
-  --radius: 0.5rem;
-  --sidebar: #ffffff;
-  --sidebar-background: #ffffff;
-  --sidebar-foreground: #6b7280;
-  --sidebar-primary: #e8573a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ede9fe;
-  --sidebar-accent-foreground: #5b21b6;
-  --sidebar-border: #e5e7eb;
-  --sidebar-ring: #e8573a;
-}
+/* =============================================================================
+   GratifyPay — Design System Tokens
+   Source: colors_and_type.css from GP Vuetify design system
+   ============================================================================ */
 
-.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #171717;
-  --card-foreground: #ededed;
-  --popover: #171717;
-  --popover-foreground: #ededed;
-  --primary: #e8573a;
-  --primary-foreground: #ffffff;
-  --secondary: #262626;
-  --secondary-foreground: #ededed;
-  --muted: #262626;
-  --muted-foreground: #9ca3af;
-  --accent: #262626;
-  --accent-foreground: #ededed;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #374151;
-  --input: #374151;
-  --ring: #e8573a;
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+:root {
+  /* ---------- Brand / Primary (GP blue) ---------------------------------- */
+  --gp-primary:       #0171FF;
+  --gp-primary-300:   #0171FF;
+  --gp-primary-200:   #338CFF;
+  --gp-primary-100:   #66A7FF;
+  --gp-primary-50:    #99C2FF;
+  --gp-primary-25:    #CCE0FF;
+  --gp-primary-0:     #E6F0FF;
+
+  /* ---------- Secondary (slate) ------------------------------------------ */
+  --gp-secondary-300: #1A202C;
+  --gp-secondary-200: #5D6A83;
+  --gp-secondary-100: #96A3BE;
+  --gp-secondary-50:  #D8E3F8;
+  --gp-secondary-25:  #F2F6FF;
+  --gp-secondary-0:   #F8F9FB;
+
+  /* ---------- Greyscale -------------------------------------------------- */
+  --gp-greyscale-900: #0D0D12;
+  --gp-greyscale-800: #15161E;
+  --gp-greyscale-700: #272835;
+  --gp-greyscale-600: #353849;
+  --gp-greyscale-500: #666D80;
+  --gp-greyscale-400: #808897;
+  --gp-greyscale-300: #A4ABB8;
+  --gp-greyscale-200: #C1C7CF;
+  --gp-greyscale-100: #DFE1E6;
+  --gp-greyscale-50:  #EEEFF2;
+  --gp-greyscale-25:  #F8F9FB;
+  --gp-greyscale-0:   #FFFFFF;
+
+  /* ---------- Semantic — success / warning / error ----------------------- */
+  --gp-success-300:   #1A4E44;
+  --gp-success-200:   #287F6E;
+  --gp-success-100:   #40C4AA;
+  --gp-success-50:    #8CDCCC;
+  --gp-success-25:    #C6EDE5;
+  --gp-success-0:     #EFFEFA;
+
+  --gp-warning-300:   #654817;
+  --gp-warning-200:   #956321;
+  --gp-warning-100:   #FFBD4C;
+  --gp-warning-50:    #FFE5B7;
+  --gp-warning-25:    #FFF2DB;
+  --gp-warning-0:     #FFF6E0;
+
+  --gp-error-300:     #590B1A;
+  --gp-error-200:     #95122B;
+  --gp-error-100:     #DF1C41;
+  --gp-error-50:      #F2A4B3;
+  --gp-error-25:      #F9D2D9;
+  --gp-error-0:       #FEEFF2;
+
+  /* ---------- Semantic aliases ------------------------------------------- */
+  --gp-bg:            var(--gp-greyscale-25);
+  --gp-surface:       var(--gp-greyscale-0);
+  --gp-border:        var(--gp-greyscale-100);
+  --gp-divider:       var(--gp-greyscale-50);
+  --gp-fg-1:          var(--gp-greyscale-900);
+  --gp-fg-2:          var(--gp-greyscale-600);
+  --gp-fg-3:          var(--gp-greyscale-500);
+  --gp-fg-4:          var(--gp-greyscale-400);
+  --gp-fg-disabled:   var(--gp-greyscale-300);
+
+  /* ---------- Radii ------------------------------------------------------ */
+  --gp-radius-sm:  5px;
+  --gp-radius-md:  6px;
+  --gp-radius-lg:  8px;
+  --gp-radius-xl:  12px;
+
+  /* ---------- Shadows ---------------------------------------------------- */
+  --gp-shadow-btn:  0 3px 1px -2px rgba(0,0,0,.20), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);
+  --gp-shadow-menu: 0 5px 5px -3px rgba(0,0,0,.20), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12);
+
+  /* =========================================================================
+     Map to shadcn/Tailwind CSS variable contract
+     ======================================================================= */
+  --background: var(--gp-greyscale-25);
+  --foreground: var(--gp-greyscale-900);
+  --card: var(--gp-greyscale-0);
+  --card-foreground: var(--gp-greyscale-900);
+  --popover: var(--gp-greyscale-0);
+  --popover-foreground: var(--gp-greyscale-900);
+  --primary: var(--gp-primary-300);
+  --primary-foreground: var(--gp-greyscale-0);
+  --secondary: var(--gp-greyscale-25);
+  --secondary-foreground: var(--gp-greyscale-900);
+  --muted: var(--gp-greyscale-25);
+  --muted-foreground: var(--gp-greyscale-500);
+  --accent: var(--gp-greyscale-25);
+  --accent-foreground: var(--gp-greyscale-900);
+  --destructive: var(--gp-error-100);
+  --destructive-foreground: var(--gp-greyscale-0);
+  --border: var(--gp-greyscale-100);
+  --input: var(--gp-greyscale-100);
+  --ring: var(--gp-primary-300);
+  --radius: 0.75rem;
+
+  /* Sidebar */
+  --sidebar: var(--gp-greyscale-0);
+  --sidebar-background: var(--gp-greyscale-0);
+  --sidebar-foreground: var(--gp-greyscale-600);
+  --sidebar-primary: var(--gp-primary-300);
+  --sidebar-primary-foreground: var(--gp-greyscale-0);
+  --sidebar-accent: var(--gp-primary-0);
+  --sidebar-accent-foreground: var(--gp-greyscale-900);
+  --sidebar-border: var(--gp-greyscale-100);
+  --sidebar-ring: var(--gp-primary-300);
 }
 
 @theme inline {
@@ -96,31 +150,140 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter-tight), "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Gratify custom tokens */
-  --color-text-primary: #1a1a2e;
-  --color-text-secondary: #6b7280;
-  --color-text-tertiary: #9ca3af;
-  --color-border-card: #e5e7eb;
-  --color-bg-page: #f5f5f7;
-  --color-bg-card: #ffffff;
-  --color-primary-hover: #d14a30;
-  --color-chart-blue: #4a8fe7;
-  --color-chart-green: #22c55e;
-  --color-chart-amber: #f59e0b;
-  --color-chart-red: #ef4444;
-  --color-sidebar: var(--sidebar);
+  /* GP semantic color tokens for direct use in Tailwind */
+  --color-gp-primary: var(--gp-primary-300);
+  --color-gp-primary-0: var(--gp-primary-0);
+  --color-gp-primary-25: var(--gp-primary-25);
+  --color-gp-success-0: var(--gp-success-0);
+  --color-gp-success-100: var(--gp-success-100);
+  --color-gp-success-200: var(--gp-success-200);
+  --color-gp-warning-0: var(--gp-warning-0);
+  --color-gp-warning-100: var(--gp-warning-100);
+  --color-gp-warning-200: var(--gp-warning-200);
+  --color-gp-error-0: var(--gp-error-0);
+  --color-gp-error-100: var(--gp-error-100);
+  --color-gp-error-200: var(--gp-error-200);
+  --color-gp-fg-1: var(--gp-fg-1);
+  --color-gp-fg-2: var(--gp-fg-2);
+  --color-gp-fg-3: var(--gp-fg-3);
+  --color-gp-fg-4: var(--gp-fg-4);
+  --color-gp-border: var(--gp-border);
+  --color-gp-divider: var(--gp-divider);
+  --color-gp-bg: var(--gp-bg);
+  --color-gp-surface: var(--gp-surface);
+  --color-gp-greyscale-25: var(--gp-greyscale-25);
+  --color-gp-greyscale-50: var(--gp-greyscale-50);
+  --color-gp-greyscale-100: var(--gp-greyscale-100);
+  --color-gp-greyscale-500: var(--gp-greyscale-500);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter-tight), "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* GP chip component styles */
+.gp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--gp-radius-sm);
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.gp-chip.lg { padding: 5px 14px; font-size: 13px; font-weight: 600; }
+.gp-chip-green  { background: var(--gp-success-0);  color: var(--gp-success-200); }
+.gp-chip-yellow { background: var(--gp-warning-0);  color: var(--gp-warning-200); }
+.gp-chip-red    { background: var(--gp-error-0);    color: var(--gp-error-200); }
+.gp-chip-blue   { background: var(--gp-secondary-25); color: var(--gp-secondary-200); }
+.gp-chip-grey   { background: var(--gp-greyscale-25); color: var(--gp-greyscale-500); }
+
+/* GP segmented control */
+.seg-group {
+  display: inline-flex;
+  background: var(--gp-greyscale-25);
+  border: 1px solid var(--gp-border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg {
+  padding: 5px 14px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.24px;
+  color: var(--gp-fg-3);
+  cursor: pointer;
+  transition: color .15s, background .15s;
+}
+.seg:hover:not(.active) { color: var(--gp-fg-1); }
+.seg.active {
+  background: #fff;
+  color: var(--gp-fg-1);
+  box-shadow: 0 1px 2px rgba(0,0,0,.06);
+}
+
+/* Card header fix for shadcn */
 [data-slot="card-header"].border-b {
   padding-bottom: 14px;
   margin-bottom: 0;
+}
+
+/* Scrollbar styling */
+.gp-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.gp-scroll::-webkit-scrollbar-thumb { background: var(--gp-greyscale-100); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+.gp-scroll::-webkit-scrollbar-thumb:hover { background: var(--gp-greyscale-200); background-clip: padding-box; }
+
+/* ===== Guided Tour overlay ===== */
+.tour-overlay { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }
+.tour-overlay.active { pointer-events: auto; }
+.tour-backdrop { position: fixed; inset: 0; z-index: 9001; }
+.tour-spotlight {
+  position: absolute; z-index: 9002;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(13,13,18,.55);
+  transition: all .4s ease;
+  pointer-events: none;
+}
+.tour-tooltip {
+  position: absolute; z-index: 9010;
+  background: #fff; border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06);
+  padding: 0; width: 360px;
+  pointer-events: auto;
+  animation: tourFade .3s ease;
+  border: 1px solid var(--gp-border);
+}
+@keyframes tourFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.tour-tooltip-header { padding: 18px 20px 4px; display: flex; align-items: center; gap: 10px; }
+.tour-tooltip-step {
+  background: var(--gp-primary-300); color: #fff;
+  font: 700 11px var(--font-inter-tight, 'Inter Tight', sans-serif); letter-spacing: 0.04em;
+  padding: 3px 10px; border-radius: 999px; flex-shrink: 0;
+}
+.tour-tooltip-title { font: 600 16px var(--font-inter-tight, 'Inter Tight', sans-serif); color: var(--gp-fg-1); }
+.tour-tooltip-body { padding: 8px 20px 16px; font: 400 13px var(--font-inter-tight, 'Inter Tight', sans-serif); color: var(--gp-fg-2); line-height: 1.55; letter-spacing: 0.2px; }
+.tour-tooltip-body strong { color: var(--gp-fg-1); font-weight: 600; }
+.tour-tooltip-footer { padding: 0 20px 18px; display: flex; align-items: center; gap: 8px; }
+.tour-dots { display: flex; gap: 5px; flex: 1; }
+.tour-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gp-border); transition: background .2s; }
+.tour-dot.active { background: var(--gp-primary-300); }
+.tour-dot.done { background: var(--gp-primary-100); }
+.tour-arrow {
+  position: absolute; width: 14px; height: 14px;
+  background: #fff; transform: rotate(45deg);
+  border-left: 1px solid var(--gp-border);
+  border-top: 1px solid var(--gp-border);
 }

@@ -1,16 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { Badge } from "@/components/ui/badge";
-import { DataTable } from "@/components/repricing/ui/DataTable";
-import {
-  bpsColor,
-  formatBPS,
-  formatCurrency,
-  formatCurrencyExact,
-} from "@/lib/repricing/formatters";
+import { formatBPS, formatCurrency, formatCurrencyExact, gapColor, gapStatus } from "@/lib/repricing/formatters";
 import { cn } from "@/lib/utils";
 import type { PortfolioMerchant } from "@/lib/repricing/types";
 
@@ -19,143 +12,127 @@ interface MerchantTableProps {
   embedded?: boolean;
 }
 
-type MerchantRow = PortfolioMerchant & {
-  target_bps?: number | null;
-  mcc_description?: string | null;
-};
+type SortCol = "name" | "partner" | "volume" | "markup_bps" | "net_rev" | "target" | "gap" | "status";
 
-function getTargetBps(row: MerchantRow): number {
+function getTargetBps(row: PortfolioMerchant): number {
   return row.target_bps ?? 62;
 }
-
-function getGap(row: MerchantRow): number {
+function getGap(row: PortfolioMerchant): number {
   return row.markup_bps - getTargetBps(row);
-}
-
-function getStatus(row: MerchantRow): "On Target" | "Below Target" | "Critical" {
-  const gap = getGap(row);
-  if (gap >= 0) return "On Target";
-  if (gap >= -10) return "Below Target";
-  return "Critical";
-}
-
-function statusVariant(status: ReturnType<typeof getStatus>) {
-  if (status === "On Target") return "success" as const;
-  if (status === "Below Target") return "warning" as const;
-  return "danger" as const;
 }
 
 export function MerchantTable({ data, embedded }: MerchantTableProps) {
   const router = useRouter();
+  const [sortCol, setSortCol] = useState<SortCol>("gap");
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
 
-  const columns = useMemo(
-    () => [
-      {
-        key: "merchant_name",
-        label: "Merchant",
-        format: (_value: unknown, row: MerchantRow) => {
-          // TODO: mcc_description not in current materialized view
-          const mccDescription = row.mcc_description ?? "";
-          return (
-            <span>
-              <span className="font-bold">{row.merchant_name}</span>
-              {mccDescription ? (
-                <small className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
-                  {mccDescription}
-                </small>
-              ) : null}
-            </span>
-          );
-        },
-        sortValue: (row: MerchantRow) => row.merchant_name,
-      },
-      {
-        key: "partner_name",
-        label: "Partner",
-        sortValue: (row: MerchantRow) => row.partner_name,
-      },
-      {
-        key: "volume",
-        label: "Volume",
-        align: "right" as const,
-        format: (value: unknown) => formatCurrency(Number(value ?? 0)),
-        sortValue: (row: MerchantRow) => row.volume,
-      },
-      {
-        key: "markup_bps",
-        label: "Margin BPS",
-        align: "right" as const,
-        format: (value: unknown, row: MerchantRow) => {
-          const target = getTargetBps(row);
-          const bps = Number(value ?? 0);
-          return (
-            <span className={cn("font-bold", bpsColor(bps, target))}>{formatBPS(bps)}</span>
-          );
-        },
-        sortValue: (row: MerchantRow) => row.markup_bps,
-      },
-      {
-        key: "net_revenue",
-        label: "Net Revenue",
-        align: "right" as const,
-        format: (value: unknown) => {
-          const revenue = Number(value ?? 0);
-          return (
-            <span className={revenue >= 0 ? "text-green-600" : "text-red-600"}>
-              {formatCurrencyExact(revenue)}
-            </span>
-          );
-        },
-        sortValue: (row: MerchantRow) => row.net_revenue,
-      },
-      {
-        key: "target_bps",
-        label: "Target BPS",
-        align: "right" as const,
-        format: (_value: unknown, row: MerchantRow) => formatBPS(getTargetBps(row)),
-        sortValue: (row: MerchantRow) => getTargetBps(row),
-      },
-      {
-        key: "gap",
-        label: "Gap",
-        align: "right" as const,
-        format: (_value: unknown, row: MerchantRow) => {
-          const gap = getGap(row);
-          return (
-            <span
-              className={cn(
-                "font-bold",
-                gap >= 0 ? "text-green-600" : gap >= -10 ? "text-amber-600" : "text-red-600",
-              )}
-            >
-              {gap > 0 ? "+" : ""}
-              {formatBPS(gap)}
-            </span>
-          );
-        },
-        sortValue: (row: MerchantRow) => getGap(row),
-      },
-      {
-        key: "status",
-        label: "Status",
-        format: (_value: unknown, row: MerchantRow) => {
-          const status = getStatus(row);
-          return <Badge variant={statusVariant(status)}>{status}</Badge>;
-        },
-        sortValue: (row: MerchantRow) => getStatus(row),
-      },
-    ],
-    [],
-  );
+  const sorted = useMemo(() => {
+    return [...data].sort((a, b) => {
+      let va: string | number, vb: string | number;
+      switch (sortCol) {
+        case "name": va = a.merchant_name; vb = b.merchant_name; break;
+        case "partner": va = a.partner_name; vb = b.partner_name; break;
+        case "volume": va = a.volume; vb = b.volume; break;
+        case "markup_bps": va = a.markup_bps; vb = b.markup_bps; break;
+        case "net_rev": va = a.net_revenue; vb = b.net_revenue; break;
+        case "target": va = getTargetBps(a); vb = getTargetBps(b); break;
+        case "gap": va = getGap(a); vb = getGap(b); break;
+        case "status": va = gapStatus(getGap(a)); vb = gapStatus(getGap(b)); break;
+        default: va = 0; vb = 0;
+      }
+      const cmp = typeof va === "string" ? va.localeCompare(vb as string) : (va as number) - (vb as number);
+      return cmp * sortDir;
+    });
+  }, [data, sortCol, sortDir]);
+
+  function handleSort(col: SortCol) {
+    if (sortCol === col) setSortDir((d) => (d === 1 ? -1 : 1) as 1 | -1);
+    else { setSortCol(col); setSortDir(col === "name" || col === "partner" || col === "status" ? 1 : -1); }
+  }
+
+  const thCls = "cursor-pointer select-none whitespace-nowrap px-5 py-3 text-left text-[12px] font-semibold tracking-[0.02em] text-gp-fg-3 border-b border-t border-border";
+  const thNum = "text-right";
 
   return (
-    <DataTable
-      columns={columns}
-      data={data}
-      className={embedded ? "rounded-none border-0" : undefined}
-      onRowClick={(row) =>
-        router.push(`/re-pricing/merchants/${encodeURIComponent(row.merchant_id)}`)
-      }
-    />
+    <div className={cn(!embedded && "rounded-xl border border-border bg-white")}>
+      <table className="w-full border-collapse">
+        <thead>
+          <tr className="bg-gp-greyscale-25">
+            {([
+              { col: "name" as SortCol, label: "Merchant", num: false },
+              { col: "partner" as SortCol, label: "Partner", num: false },
+              { col: "volume" as SortCol, label: "Volume", num: true },
+              { col: "markup_bps" as SortCol, label: "Margin BPS", num: true },
+              { col: "net_rev" as SortCol, label: "Net revenue", num: true },
+              { col: "target" as SortCol, label: "Target BPS", num: true },
+              { col: "gap" as SortCol, label: "Gap", num: true },
+              { col: "status" as SortCol, label: "Status", num: false },
+            ]).map((h) => (
+              <th
+                key={h.col}
+                className={cn(thCls, h.num && thNum, sortCol === h.col && "text-gp-fg-1")}
+                onClick={() => handleSort(h.col)}
+              >
+                {h.label}
+                <span className={cn("ml-1 text-[10px]", sortCol === h.col ? "text-gp-primary opacity-100" : "opacity-35")}>
+                  ▲
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((row) => {
+            const target = getTargetBps(row);
+            const gap = getGap(row);
+            const status = gapStatus(gap);
+            const onTgt = row.markup_bps >= target;
+            const chipCls = status === "On Target" ? "gp-chip gp-chip-green" : status === "Below Target" ? "gp-chip gp-chip-yellow" : "gp-chip gp-chip-red";
+            const initials = row.merchant_name.split(" ").map((w) => w[0]).slice(0, 2).join("");
+
+            return (
+              <tr
+                key={row.merchant_id}
+                className="cursor-pointer transition-colors hover:bg-gp-greyscale-25"
+                onClick={() => router.push(`/re-pricing/merchants/${encodeURIComponent(row.merchant_id)}`)}
+              >
+                <td className="border-b border-gp-divider px-5 py-3.5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-gp-greyscale-50 text-[11px] font-semibold uppercase text-gp-fg-3">
+                      {initials}
+                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-[14px] font-semibold text-gp-fg-1">{row.merchant_name}</span>
+                      <span className="text-[12px] text-gp-fg-3">{row.mcc_description ?? ""}</span>
+                    </div>
+                  </div>
+                </td>
+                <td className="border-b border-gp-divider px-5 py-3.5">
+                  <span className="gp-chip gp-chip-grey">{row.partner_name}</span>
+                </td>
+                <td className="border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums tracking-[0.24px] text-gp-fg-1">
+                  {formatCurrency(row.volume)}
+                </td>
+                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-bold tabular-nums", onTgt ? "text-gp-success-200" : "text-gp-error-100")}>
+                  {formatBPS(row.markup_bps)}
+                </td>
+                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums", row.net_revenue >= 0 ? "text-gp-success-200" : "text-gp-error-100")}>
+                  {formatCurrency(row.net_revenue)}
+                </td>
+                <td className="border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums text-gp-fg-3">
+                  {formatBPS(target)}
+                </td>
+                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-bold tabular-nums", gapColor(gap))}>
+                  {gap >= 0 ? "+" : ""}{formatBPS(gap)}
+                </td>
+                <td className="border-b border-gp-divider px-5 py-3.5">
+                  <span className={chipCls}>{status}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

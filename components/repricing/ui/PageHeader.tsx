@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
 
 interface PageHeaderProps {
   title: string;
@@ -13,21 +10,23 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, backHref, actions }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex items-start justify-between gap-4">
-      <div className="flex items-start gap-3">
-        {backHref ? (
-          <Button variant="ghost" size="icon" className="mt-1" asChild>
-            <Link href={backHref}>
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
-        ) : null}
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
-        </div>
+    <div className="mb-6 flex items-end justify-between gap-6">
+      <div>
+        {backHref && (
+          <Link
+            href={backHref}
+            className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-gp-primary hover:underline"
+          >
+            <i className="mdi mdi-arrow-left" style={{ verticalAlign: "-2px" }} />
+            Back to portfolio
+          </Link>
+        )}
+        <h1 className="text-[22px] font-semibold text-gp-fg-1">{title}</h1>
+        {subtitle && (
+          <p className="mt-0.5 text-[13px] tracking-[0.2px] text-gp-fg-3">{subtitle}</p>
+        )}
       </div>
-      {actions ? <div>{actions}</div> : null}
+      {actions && <div>{actions}</div>}
     </div>
   );
 }

@@ -2,109 +2,121 @@
 
 import { useRouter } from "next/navigation";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { formatBPS, formatCurrency, formatEffRate } from "@/lib/repricing/formatters";
 import { cn } from "@/lib/utils";
 import type { PartnerSummary } from "@/lib/repricing/types";
 
 interface PartnerCardsProps {
   data: PartnerSummary[];
+  /** Optional: highlight the selected partner */
+  selected?: string | null;
+  /** Optional: toggle selection instead of navigating */
+  onSelect?: (name: string | null) => void;
 }
 
-export function PartnerCards({ data }: PartnerCardsProps) {
+export function PartnerCards({ data, selected, onSelect }: PartnerCardsProps) {
   const router = useRouter();
+  const maxVol = Math.max(...data.map((p) => p.total_volume), 1);
 
   return (
-    <div className="grid grid-cols-3 gap-5">
+    <div className="mb-6 grid grid-cols-3 gap-4">
       {data.map((partner) => {
         const targetBps = partner.target_bps ?? 62;
-        const progressTarget = partner.target_bps ?? 65;
         const avgEffRate =
           partner.total_volume > 0 ? partner.total_fees / partner.total_volume : 0;
-        const gap = partner.actual_bps - progressTarget;
-        const pctOfTarget =
-          progressTarget > 0 ? (partner.actual_bps / progressTarget) * 100 : 0;
+        const onTgt = partner.actual_bps >= targetBps;
+        const barPct = (partner.total_volume / maxVol) * 100;
+        const barCol = onTgt
+          ? "var(--gp-success-100)"
+          : partner.actual_bps > 0
+            ? "var(--gp-warning-100)"
+            : "var(--gp-error-100)";
+        const initials = partner.partner_name.replace("Partner ", "P");
+        const isActive = selected === partner.partner_name;
 
         return (
-          <Card
+          <button
             key={partner.partner_name}
-            className="cursor-pointer border-2 border-border transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
-            role="button"
-            tabIndex={0}
-            onClick={() =>
-              router.push(`/re-pricing/partners/${encodeURIComponent(partner.partner_name)}`)
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
+            type="button"
+            className={cn(
+              "rounded-xl border bg-white p-5 text-left transition-colors",
+              isActive
+                ? "border-gp-primary bg-gp-primary-0"
+                : "border-border hover:border-gp-primary",
+            )}
+            onClick={() => {
+              if (onSelect) {
+                onSelect(isActive ? null : partner.partner_name);
+              } else {
                 router.push(`/re-pricing/partners/${encodeURIComponent(partner.partner_name)}`);
               }
             }}
           >
-            <CardContent className="p-5">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-sm font-extrabold text-primary">
-                {partner.partner_name.charAt(0)}
+            {/* Top: logo + name */}
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gp-primary-25 text-[14px] font-bold text-gp-primary">
+                {initials}
               </div>
-              <h3 className="mt-3 text-lg font-semibold text-foreground">{partner.partner_name}</h3>
-              <div className="text-[11px] text-muted-foreground">
-                MCC {partner.mcc ?? "—"} · {partner.mcc_description ?? "Mixed"} ·{" "}
-                {partner.merchant_count} merchants
+              <div>
+                <div className="text-[15px] font-semibold text-gp-fg-1">
+                  {partner.partner_name}
+                </div>
+                <div className="text-[12px] text-gp-fg-3">
+                  MCC {partner.mcc ?? "—"} · {partner.mcc_description ?? "Mixed"} ·{" "}
+                  {partner.merchant_count} merchants
+                </div>
               </div>
+            </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Volume
-                  </div>
-                  <div className="mt-0.5 text-[15px] font-extrabold">
-                    {formatCurrency(partner.total_volume)}
-                  </div>
+            {/* Stats 2x2 */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+                  Volume
                 </div>
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Avg Effective Rate
-                  </div>
-                  <div className="mt-0.5 text-[15px] font-extrabold">
-                    {formatEffRate(avgEffRate)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Target BPS
-                  </div>
-                  <div className="mt-0.5 text-[15px] font-extrabold">{formatBPS(targetBps)}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Avg Margin BPS
-                  </div>
-                  <div
-                    className={cn(
-                      "mt-0.5 text-[15px] font-extrabold",
-                      partner.actual_bps >= targetBps ? "text-green-600" : "text-red-600",
-                    )}
-                  >
-                    {formatBPS(partner.actual_bps)}
-                  </div>
+                <div className="mt-0.5 text-[16px] font-semibold tabular-nums text-gp-fg-1">
+                  {formatCurrency(partner.total_volume)}
                 </div>
               </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+                  Effective Rate
+                </div>
+                <div className="mt-0.5 text-[16px] font-semibold tabular-nums text-gp-fg-1">
+                  {formatEffRate(avgEffRate)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+                  Target BPS
+                </div>
+                <div className="mt-0.5 text-[16px] font-semibold tabular-nums text-gp-fg-1">
+                  {formatBPS(targetBps)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gp-fg-3">
+                  Margin BPS
+                </div>
+                <div
+                  className={cn(
+                    "mt-0.5 text-[16px] font-semibold tabular-nums",
+                    onTgt ? "text-gp-success-200" : "text-gp-error-100",
+                  )}
+                >
+                  {formatBPS(partner.actual_bps)}
+                </div>
+              </div>
+            </div>
 
-              <div className="mt-3">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={cn(
-                      "h-full rounded-full",
-                      pctOfTarget > 80 ? "bg-green-500" : pctOfTarget > 50 ? "bg-amber-500" : "bg-red-500",
-                    )}
-                    style={{ width: `${Math.min(pctOfTarget, 100)}%` }}
-                  />
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {gap.toFixed(1)} BPS {gap > 0 ? "above" : "under"} target
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            {/* Progress bar */}
+            <div className="mt-4 h-1 overflow-hidden rounded-sm bg-gp-greyscale-50">
+              <div
+                className="h-full rounded-sm transition-all duration-500"
+                style={{ width: `${barPct}%`, background: barCol }}
+              />
+            </div>
+          </button>
         );
       })}
     </div>
