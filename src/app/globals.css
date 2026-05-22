@@ -246,6 +246,132 @@ body {
 .gp-scroll::-webkit-scrollbar-thumb { background: var(--gp-greyscale-100); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
 .gp-scroll::-webkit-scrollbar-thumb:hover { background: var(--gp-greyscale-200); background-clip: padding-box; }
 
+/* ===== Scenario builder table ===== */
+.sc-table-wrap {
+  overflow-x: auto;
+}
+
+.sc-table {
+  border-collapse: collapse;
+  min-width: 720px;
+  width: 100%;
+  font: 500 13px var(--font-inter-tight, "Inter Tight", sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-table th,
+.sc-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--gp-greyscale-50);
+  text-align: right;
+}
+
+.sc-table th.sh {
+  background: var(--gp-fg-1);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.sc-table th.sh.cur {
+  background: var(--gp-fg-3);
+}
+
+.sc-table tr.sr td {
+  background: var(--gp-greyscale-50);
+  color: var(--gp-fg-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.sc-table td:first-child {
+  text-align: left;
+  color: var(--gp-fg-2);
+  background: var(--gp-greyscale-25);
+  font-weight: 500;
+}
+
+.sc-table td.ic {
+  background: var(--gp-warning-0);
+}
+
+.sc-table td.ic input,
+.sc-table td.ic select {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: inherit;
+  outline: none;
+  padding: 2px 4px;
+  margin: 0;
+  cursor: pointer;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.sc-table td.ic input::-webkit-outer-spin-button,
+.sc-table td.ic input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sc-table td.ic input:focus,
+.sc-table td.ic select:focus {
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--gp-primary-300);
+}
+
+.sc-table tr.hl td {
+  background: var(--gp-primary-0);
+  font-weight: 600;
+}
+
+.sc-table tr.hl td:first-child {
+  background: var(--gp-primary-0);
+}
+
+.sc-table .pos {
+  color: var(--gp-success-200);
+}
+
+.sc-table .neg {
+  color: var(--gp-error-100);
+}
+
+.sc-table .muted {
+  color: var(--gp-fg-3);
+}
+
+.sc-table tr.em td:first-child {
+  font-weight: 700;
+}
+
+.sc-table .ap-baseline,
+.sc-table .ap-ok {
+  color: var(--gp-success-200);
+  font-weight: 700;
+}
+
+.sc-table .ap-mgr {
+  color: var(--gp-warning-200);
+  font-weight: 700;
+}
+
+.sc-table .ap-vp {
+  color: var(--gp-error-100);
+  font-weight: 700;
+}
+
 /* ===== Guided Tour overlay ===== */
 .tour-overlay { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }
 .tour-overlay.active { pointer-events: auto; }
