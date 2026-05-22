@@ -1,30 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatBPS, formatCurrency, formatPercent } from "@/lib/repricing/formatters";
 import { PRODUCTS, type Scenario, type ScenarioResult } from "@/lib/repricing/scenario";
 import { cn } from "@/lib/utils";
@@ -49,239 +24,227 @@ const COLUMNS: Array<{ key: ScenarioKey; label: string }> = [
 
 const EDITABLE_KEYS = ["scenarioA", "scenarioB", "scenarioC", "counter"] as const;
 
-function approvalVariant(approval: string): "success" | "warning" | "danger" {
-  if (approval === "VP APPROVAL") return "danger";
-  if (approval === "MGR APPROVAL") return "warning";
-  return "success";
-}
+const COL_SPAN = COLUMNS.length + 1;
 
 function signClass(value: number): string {
-  if (value > 0) return "text-green-600";
-  if (value < 0) return "text-red-600";
-  return "text-text-primary";
+  if (value > 0) return "pos";
+  if (value < 0) return "neg";
+  return "";
 }
 
-function ProductSelect({
-  value,
-  onValueChange,
-}: {
-  value: string;
-  onValueChange: (value: string) => void;
-}) {
+function approvalClass(key: ScenarioKey, approval: ScenarioResult["approval"]): string {
+  if (key === "current") return "ap-baseline";
+  if (approval === "VP APPROVAL") return "ap-vp";
+  if (approval === "MGR APPROVAL") return "ap-mgr";
+  return "ap-ok";
+}
+
+function approvalLabel(key: ScenarioKey, approval: ScenarioResult["approval"]): string {
+  if (key === "current") return "Baseline";
+  if (approval === "OK" || approval === "OK (guardrails)") return "Auto-approved";
+  return approval;
+}
+
+function SectionRow({ label }: { label: string }) {
   return (
-    <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="w-full text-xs">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {PRODUCTS.map((product) => (
-          <SelectItem key={product.name} value={product.name}>
-            {product.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <tr className="sr">
+      <td colSpan={COL_SPAN}>{label}</td>
+    </tr>
   );
 }
 
 export function ScenarioBuilder({ targetBps, scenarios, results, onScenarioChange }: ScenarioBuilderProps) {
   return (
-    <Card>
-      <CardHeader className="border-b">
-        <CardTitle>Scenario Builder</CardTitle>
-        <CardAction>
-          <CardDescription className="text-xs text-muted-foreground">
-            Edit cells to model scenarios
-          </CardDescription>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="bg-muted">
-              <TableRow className="hover:bg-muted">
-                <TableHead className="p-3 text-left font-semibold text-text-primary">Metric</TableHead>
-                {COLUMNS.map((column) => (
-                  <TableHead
-                    key={column.key}
-                    className="p-3 text-right font-semibold text-text-primary"
-                  >
-                    {column.label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Margin Adjustment (%)</TableCell>
-                <TableCell className="p-3 text-right text-text-secondary">-</TableCell>
-                {EDITABLE_KEYS.map((key) => (
-                  <TableCell key={key} className="p-3 text-right">
-                    <Input
-                      type="number"
-                      className="ml-auto w-24 text-right"
-                      value={scenarios[key].marginPct}
-                      onChange={(event) =>
-                        onScenarioChange(key, "marginPct", Number(event.target.value || 0))
-                      }
-                    />
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Per-Txn Fee ($)</TableCell>
-                <TableCell className="p-3 text-right text-text-secondary">-</TableCell>
-                {EDITABLE_KEYS.map((key) => (
-                  <TableCell key={key} className="p-3 text-right">
-                    <Input
-                      type="number"
-                      step="0.01"
-                      className="ml-auto w-24 text-right"
-                      value={scenarios[key].txnFee}
-                      onChange={(event) =>
-                        onScenarioChange(key, "txnFee", Number(event.target.value || 0))
-                      }
-                    />
-                  </TableCell>
-                ))}
-              </TableRow>
-              {(["p1", "p2", "p3"] as const).map((slot, index) => (
-                <TableRow key={slot}>
-                  <TableCell className="p-3 font-medium text-text-primary">{`Product ${index + 1}`}</TableCell>
-                  <TableCell className="p-3 text-right text-text-secondary">None</TableCell>
-                  {EDITABLE_KEYS.map((key) => (
-                    <TableCell key={key} className="p-3 text-right">
-                      <ProductSelect
-                        value={scenarios[key][slot]}
-                        onValueChange={(value) => onScenarioChange(key, slot, value)}
-                      />
-                    </TableCell>
-                  ))}
-                </TableRow>
+    <div className="rounded-xl border border-border bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+        <span className="text-[14px] font-semibold text-gp-fg-1">Scenario builder</span>
+        <span className="text-[13px] text-gp-fg-3">Edit yellow cells to model scenarios</span>
+      </div>
+      <div className="sc-table-wrap p-5">
+        <table className="sc-table">
+          <thead>
+            <tr>
+              <th aria-hidden="true" />
+              {COLUMNS.map((column) => (
+                <th
+                  key={column.key}
+                  className={cn("sh", column.key === "current" && "cur")}
+                >
+                  {column.label}
+                </th>
               ))}
+            </tr>
+          </thead>
+          <tbody>
+            <SectionRow label="Inputs" />
 
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">New Effective Rate</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatPercent(results[column.key].newAllInER)}
-                  </TableCell>
+            <tr>
+              <td>Margin adjustment (%)</td>
+              <td>—</td>
+              {EDITABLE_KEYS.map((key) => (
+                <td key={key} className="ic">
+                  <input
+                    type="number"
+                    value={scenarios[key].marginPct}
+                    onChange={(event) =>
+                      onScenarioChange(key, "marginPct", Number(event.target.value || 0))
+                    }
+                  />
+                </td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Per-txn fee ($)</td>
+              <td>—</td>
+              {EDITABLE_KEYS.map((key) => (
+                <td key={key} className="ic">
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={scenarios[key].txnFee}
+                    onChange={(event) =>
+                      onScenarioChange(key, "txnFee", Number(event.target.value || 0))
+                    }
+                  />
+                </td>
+              ))}
+            </tr>
+
+            {(["p1", "p2", "p3"] as const).map((slot, index) => (
+              <tr key={slot}>
+                <td>{`Product ${index + 1}`}</td>
+                <td>None</td>
+                {EDITABLE_KEYS.map((key) => (
+                  <td key={key} className="ic">
+                    <select
+                      value={scenarios[key][slot]}
+                      onChange={(event) => onScenarioChange(key, slot, event.target.value)}
+                    >
+                      {PRODUCTS.map((product) => (
+                        <option key={product.name} value={product.name}>
+                          {product.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                 ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">BPS Change</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    className={cn("p-3 text-right", signClass(results[column.key].bpsChange))}
-                  >
-                    {formatBPS(results[column.key].bpsChange)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">FS Revenue from Markup ($)</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatCurrency(results[column.key].mkRev)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">FS Revenue from Per-Txn ($)</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatCurrency(results[column.key].txRev)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Total Product Revenue</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatCurrency(results[column.key].prodRev)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow className="border-y-2 border-border bg-muted hover:bg-muted">
-                <TableCell className="p-3 font-semibold text-text-primary">TOTAL FS REVENUE</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right font-semibold">
-                    {formatCurrency(results[column.key].totRev)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Revenue Change ($)</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    className={cn("p-3 text-right", signClass(results[column.key].chg))}
-                  >
-                    {formatCurrency(results[column.key].chg)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Revenue Change (%)</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    className={cn("p-3 text-right", signClass(results[column.key].revChangePct))}
-                  >
-                    {formatPercent(results[column.key].revChangePct)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Margin Compression</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatPercent(results[column.key].comp)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Target Net Rev BPS</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatBPS(targetBps ?? 0)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">New Net Rev BPS</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    {formatBPS(results[column.key].newNrBps)}
-                  </TableCell>
-                ))}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">Gap to Target</TableCell>
-                {COLUMNS.map((column) => {
-                  const gap = results[column.key].newNrBps - (targetBps ?? 0);
-                  return (
-                    <TableCell key={column.key} className={cn("p-3 text-right", signClass(gap))}>
-                      {formatBPS(gap)}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-              <TableRow>
-                <TableCell className="p-3 font-medium text-text-primary">APPROVAL</TableCell>
-                {COLUMNS.map((column) => (
-                  <TableCell key={column.key} className="p-3 text-right">
-                    <Badge variant={approvalVariant(results[column.key].approval)}>
-                      {results[column.key].approval}
-                    </Badge>
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+              </tr>
+            ))}
+
+            <SectionRow label="Calculated outputs" />
+
+            <tr>
+              <td>New effective rate</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatPercent(results[column.key].newAllInER)}</td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>BPS change</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key} className={signClass(results[column.key].bpsChange)}>
+                  {formatBPS(results[column.key].bpsChange)}
+                </td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>FS revenue from markup ($)</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatCurrency(results[column.key].mkRev)}</td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>FS revenue from per-txn ($)</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatCurrency(results[column.key].txRev)}</td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Total product revenue</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatCurrency(results[column.key].prodRev)}</td>
+              ))}
+            </tr>
+
+            <tr className="hl em">
+              <td>Total FS revenue</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatCurrency(results[column.key].totRev)}</td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Revenue change ($)</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key} className={signClass(results[column.key].chg)}>
+                  {formatCurrency(results[column.key].chg)}
+                </td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Revenue change (%)</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key} className={signClass(results[column.key].revChangePct)}>
+                  {formatPercent(results[column.key].revChangePct)}
+                </td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Margin compression</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatPercent(results[column.key].comp)}</td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Target net rev BPS</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key} className="muted">
+                  {formatBPS(targetBps ?? 0)}
+                </td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>New net rev BPS</td>
+              {COLUMNS.map((column) => (
+                <td key={column.key}>{formatBPS(results[column.key].newNrBps)}</td>
+              ))}
+            </tr>
+
+            <tr>
+              <td>Gap to target</td>
+              {COLUMNS.map((column) => {
+                const gap = results[column.key].newNrBps - (targetBps ?? 0);
+                return (
+                  <td key={column.key} className={signClass(gap)}>
+                    {formatBPS(gap)}
+                  </td>
+                );
+              })}
+            </tr>
+
+            <tr className="em">
+              <td>Approval</td>
+              {COLUMNS.map((column) => (
+                <td
+                  key={column.key}
+                  className={approvalClass(column.key, results[column.key].approval)}
+                >
+                  {approvalLabel(column.key, results[column.key].approval)}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
