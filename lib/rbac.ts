@@ -28,7 +28,16 @@ export async function checkFeatureAccess(
     .eq("enabled", true)
     .maybeSingle<FeatureFlag>();
 
-  if (error || !data) {
+  if (error) {
+    console.error("Feature access check failed", {
+      featureSlug,
+      userId,
+      error,
+    });
+    return false;
+  }
+
+  if (!data) {
     return false;
   }
 

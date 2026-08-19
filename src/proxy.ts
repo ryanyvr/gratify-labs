@@ -33,9 +33,19 @@ export default clerkMiddleware(async (auth, req) => {
 
   if (isFeatureRoute(req)) {
     const [, , slug] = req.nextUrl.pathname.split("/");
-    const hasAccess = slug
-      ? await checkFeatureAccess(slug, userRole, userId)
-      : false;
+    let hasAccess = false;
+
+    if (slug) {
+      try {
+        hasAccess = await checkFeatureAccess(slug, userRole, userId);
+      } catch (error) {
+        console.error("Feature access middleware check failed", {
+          featureSlug: slug,
+          userId,
+          error,
+        });
+      }
+    }
 
     if (!hasAccess) {
       const deniedUrl = new URL("/dashboard?denied=true", req.url);

@@ -20,7 +20,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   let user;
   try {
     user = await currentUser();
-  } catch {
+  } catch (error) {
+    console.error("Failed to fetch current Clerk user", { userId, error });
     return {
       id: userId,
       email: "",

@@ -1,4 +1,6 @@
 import { Percent } from "lucide-react";
+import { notFound } from "next/navigation";
+
 import { MerchantTable } from "@/components/repricing/MerchantTable";
 import { Badge } from "@/components/ui/badge";
 import { KPICard } from "@/components/repricing/ui/KPICard";
@@ -26,14 +28,12 @@ export default async function RePricingPartnerPage({ params }: PartnerPageProps)
       .select("*")
       .eq("org_id", ORG_ID)
       .eq("partner_name", partnerName)
-      .single<PartnerSummary>(),
+      .maybeSingle<PartnerSummary>(),
     getPartnerMerchants(partnerName),
   ]);
 
   assertNoSupabaseError(error, `Partner summary (${partnerName})`);
-  if (!partner) {
-    throw new Error(`Partner not found: ${partnerName}`);
-  }
+  if (!partner) notFound();
 
   return (
     <div className="space-y-6">
