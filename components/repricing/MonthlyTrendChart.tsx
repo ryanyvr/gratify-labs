@@ -73,11 +73,11 @@ export function MonthlyTrendChart({ data, targetBps = 65 }: MonthlyTrendChartPro
                 fontSize: 12,
                 fontFamily: "Inter Tight, sans-serif",
               }}
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              formatter={((value: any, name: any) => {
+              formatter={((value: unknown, name: unknown) => {
                 const v = Number(value ?? 0); if (name === "markup_bps") return [`${v.toFixed(1)} bps`, "Margin BPS"];
                 if (name === "target") return [`${v.toFixed(1)} bps`, "Target"];
-                return [String(v), name ?? ""];
+                return [String(v), typeof name === "string" ? name : ""];
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               }) as any}
             />
             <Legend

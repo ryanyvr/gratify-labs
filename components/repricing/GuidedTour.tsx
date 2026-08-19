@@ -166,8 +166,8 @@ export function GuidedTourOverlay() {
     if (!active) return;
     const currentStep = STEPS[step];
     if (!currentStep) {
-      setActive(false);
-      return;
+      const timeout = window.setTimeout(() => setActive(false), 0);
+      return () => window.clearTimeout(timeout);
     }
 
     /* Step 3 (index 3) navigates to first merchant detail */
@@ -176,7 +176,8 @@ export function GuidedTourOverlay() {
          When user clicks Next at step 3, we navigate. */
     }
 
-    positionElements();
+    const timeout = window.setTimeout(positionElements, 0);
+    return () => window.clearTimeout(timeout);
   }, [step, active, positionElements]);
 
   /* Position tooltip relative to spotlight */

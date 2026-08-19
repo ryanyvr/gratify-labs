@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 import { MonthlyDataTable } from "@/components/repricing/MonthlyDataTable";
 import { MonthlyTrendChart } from "@/components/repricing/MonthlyTrendChart";
@@ -39,12 +40,12 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
       .select("*")
       .eq("org_id", ORG_ID)
       .eq("merchant_id", merchantId)
-      .single<PortfolioMerchant>(),
+      .maybeSingle<PortfolioMerchant>(),
     getMerchantMonthly(merchantId),
   ]);
 
   assertNoSupabaseError(error, `Merchant profile (${merchantId})`);
-  if (!merchant) throw new Error(`Merchant not found: ${merchantId}`);
+  if (!merchant) notFound();
 
   const targetBps = (await getPartnerTargetBps(merchant.partner_name, merchant.mcc)) ?? 62;
   const effRate =

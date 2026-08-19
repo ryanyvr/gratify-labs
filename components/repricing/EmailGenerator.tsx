@@ -30,6 +30,7 @@ export function EmailGenerator({ scenarios, results, ltm }: EmailGeneratorProps)
   const selectable = scenarios.filter((s) => s.name !== "Current");
   const [selectedName, setSelectedName] = useState(selectable[0]?.name ?? "Scenario A");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const selectedScenario = scenarios.find((s) => s.name === selectedName);
   const currentResult = results.find((e) => e.name === "Current")?.result;
@@ -60,9 +61,17 @@ Best regards,
   }, [currentResult, ltm.vol, selectedResult, selectedScenario]);
 
   const onCopy = async () => {
-    await navigator.clipboard.writeText(emailText);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(emailText);
+      setCopied(true);
+      setCopyFailed(false);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Failed to copy email to clipboard", error);
+      setCopied(false);
+      setCopyFailed(true);
+      window.setTimeout(() => setCopyFailed(false), 2000);
+    }
   };
 
   return (
@@ -87,7 +96,7 @@ Best regards,
             className="inline-flex h-8 items-center gap-2 rounded-lg border-[1.5px] border-gp-primary bg-gp-primary px-3 text-[12px] font-semibold tracking-[0.24px] text-white shadow-[var(--gp-shadow-btn)] hover:bg-[#015FD9]"
           >
             <i className="mdi mdi-content-copy" />
-            {copied ? "Copied!" : "Copy to clipboard"}
+            {copied ? "Copied!" : copyFailed ? "Copy failed" : "Copy to clipboard"}
           </button>
         </div>
       </div>
