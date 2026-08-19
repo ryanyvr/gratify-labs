@@ -37,7 +37,9 @@ NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
 
 Get these from the Labs Supabase project (non-production). Never commit real secrets.
 
-Re-pricing server code uses **`SUPABASE_SERVICE_ROLE_KEY` when it is set**, otherwise **`NEXT_PUBLIC_SUPABASE_ANON_KEY`**. If Supabase returns **Invalid API key**, the key does not match that project URL (or the service-role value is wrong): fix it under **Project Settings → API**, or clear `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` so the anon key is used.
+Re-pricing server code requires **`SUPABASE_SERVICE_ROLE_KEY`** server-side. It must never be exposed to the browser; `NEXT_PUBLIC_SUPABASE_ANON_KEY` is not a fallback for re-pricing data access.
+
+If Supabase returns **Invalid API key**, the service-role key does not match that project URL (wrong project, typo, or stale paste): fix it under **Project Settings → API**. Re-pricing still requires the server-only service-role key and must not fall back to the browser-exposed anon key.
 
 ## 3) Vercel link + env pull (recommended)
 
