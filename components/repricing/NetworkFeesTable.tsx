@@ -13,6 +13,7 @@ import {
   formatNumber,
   formatPercent,
 } from "@/lib/repricing/formatters";
+import { sumBy } from "@/lib/repricing/metrics";
 import type { NetworkFeeSummary } from "@/lib/repricing/types";
 
 interface NetworkFeesTableProps {
@@ -20,7 +21,7 @@ interface NetworkFeesTableProps {
 }
 
 export function NetworkFeesTable({ data }: NetworkFeesTableProps) {
-  const totalFees = data.reduce((sum, row) => sum + row.total_fee, 0);
+  const totalFees = sumBy(data, (row) => row.total_fee);
 
   return (
     <Card>

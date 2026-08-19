@@ -1,7 +1,9 @@
 "use client";
 
 import { KPICard } from "@/components/repricing/ui/KPICard";
+import { BPS_PER_UNIT } from "@/lib/repricing/constants";
 import { formatBPS, formatCurrency, formatCurrencyExact, formatEffRate, formatNumber } from "@/lib/repricing/formatters";
+import { resolveTargetBps, sumBy, toBps } from "@/lib/repricing/metrics";
 import type { PortfolioMerchant } from "@/lib/repricing/types";
 
 interface PortfolioKPIsProps {
@@ -10,27 +12,23 @@ interface PortfolioKPIsProps {
 }
 
 export function PortfolioKPIs({ data, periodLabel = "LTM" }: PortfolioKPIsProps) {
-  const totalVolume = data.reduce((sum, row) => sum + row.volume, 0);
-  const totalTxns = data.reduce((sum, row) => sum + row.txn_count, 0);
-  const totalFees = data.reduce((sum, row) => sum + row.total_fees, 0);
-  const totalMonthlyFees = data.reduce((sum, row) => sum + row.monthly_fees, 0);
-  const totalMarkup = data.reduce((sum, row) => sum + row.markup, 0);
+  const totalVolume = sumBy(data, (row) => row.volume);
+  const totalTxns = sumBy(data, (row) => row.txn_count);
+  const totalFees = sumBy(data, (row) => row.total_fees);
+  const totalMonthlyFees = sumBy(data, (row) => row.monthly_fees);
   const avgTicket = totalTxns > 0 ? totalVolume / totalTxns : 0;
   const avgEffRate = totalVolume > 0 ? (totalFees + totalMonthlyFees) / totalVolume : 0;
-  const avgMarkupBps = totalVolume > 0 ? (totalMarkup / totalVolume) * 10000 : 0;
-  const totalNetRevenue = data.reduce((sum, row) => sum + row.net_revenue, 0);
-  const netRevBps = totalVolume > 0 ? (totalNetRevenue / totalVolume) * 10000 : 0;
+  const netRevBps = toBps(
+    sumBy(data, (row) => row.net_revenue),
+    totalVolume,
+  );
 
-  // Missed revenue: sum of (target - actual) / 10000 * volume for merchants below target
-  let missedRev = 0;
-  let belowCount = 0;
-  data.forEach((m) => {
-    const target = m.target_bps ?? 62;
-    if (m.markup_bps < target) {
-      belowCount++;
-      missedRev += ((target - m.markup_bps) / 10000) * m.volume;
-    }
-  });
+  const belowTarget = data.filter((row) => row.markup_bps < resolveTargetBps(row));
+  // Missed revenue: shortfall in BPS priced against each below-target merchant's volume
+  const missedRev = sumBy(
+    belowTarget,
+    (row) => ((resolveTargetBps(row) - row.markup_bps) / BPS_PER_UNIT) * row.volume,
+  );
 
   return (
     <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -62,7 +60,7 @@ export function PortfolioKPIs({ data, periodLabel = "LTM" }: PortfolioKPIsProps)
       />
       <KPICard
         label="Below Target"
-        value={belowCount.toString()}
+        value={belowTarget.length.toString()}
         valueSuffix={` / ${data.length}`}
         valueClassName="text-gp-error-100"
         subtitle="merchants"

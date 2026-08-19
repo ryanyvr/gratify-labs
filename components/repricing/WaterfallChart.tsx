@@ -12,18 +12,11 @@ import {
   CartesianGrid,
 } from "recharts";
 
+import { GP, chartAxisProps, chartTooltipStyle } from "@/lib/repricing/chartTheme";
 import { formatCurrency } from "@/lib/repricing/formatters";
+import { scopeToPeriod, sumBy } from "@/lib/repricing/metrics";
 import { cn } from "@/lib/utils";
 import type { MonthlySummary } from "@/lib/repricing/types";
-
-const GP = {
-  primary: "#0171FF",
-  error: "#DF1C41",
-  success: "#40C4AA",
-  border: "#DFE1E6",
-  fg3: "#666D80",
-  fg4: "#808897",
-};
 
 interface WaterfallChartProps {
   data: MonthlySummary[];
@@ -46,18 +39,10 @@ const WF_PERIODS: { label: string; value: WFPeriod }[] = [
   { label: "All", value: 0 },
 ];
 
-function sumBy(rows: MonthlySummary[], fn: (r: MonthlySummary) => number): number {
-  return rows.reduce((a, r) => a + fn(r), 0);
-}
-
 export function WaterfallChart({ data, period: _globalPeriod }: WaterfallChartProps) {
   const [wfPeriod, setWfPeriod] = useState<WFPeriod>(12);
 
-  const scopedData = useMemo(() => {
-    const sorted = [...data].sort((a, b) => a.month.localeCompare(b.month));
-    if (wfPeriod === 0) return sorted;
-    return sorted.slice(-wfPeriod);
-  }, [data, wfPeriod]);
+  const scopedData = useMemo(() => scopeToPeriod(data, wfPeriod), [data, wfPeriod]);
 
   const chartData = useMemo<WaterfallBar[]>(() => {
     const allIn = sumBy(scopedData, (r) => r.total_fees) + sumBy(scopedData, (r) => r.monthly_fees);
@@ -104,28 +89,15 @@ export function WaterfallChart({ data, period: _globalPeriod }: WaterfallChartPr
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
             <CartesianGrid stroke={GP.border} vertical={false} />
-            <XAxis
-              dataKey="name"
-              tick={{ fontSize: 11, fill: GP.fg3 }}
-              axisLine={false}
-              tickLine={false}
-              interval={0}
-            />
+            <XAxis dataKey="name" {...chartAxisProps} interval={0} />
             <YAxis
+              {...chartAxisProps}
               tickFormatter={(v) => formatCurrency(Number(v))}
-              tick={{ fontSize: 11, fill: GP.fg3 }}
-              axisLine={false}
-              tickLine={false}
               width={72}
             />
             <Tooltip
               formatter={(value) => formatCurrency(Math.abs(Number(value ?? 0)))}
-              contentStyle={{
-                borderRadius: 8,
-                border: `1px solid ${GP.border}`,
-                fontSize: 12,
-                fontFamily: "Inter Tight, sans-serif",
-              }}
+              contentStyle={chartTooltipStyle}
             />
             <Bar dataKey="bottom" stackId="wf" fill="transparent" />
             <Bar dataKey="value" stackId="wf" radius={[4, 4, 4, 4]}>

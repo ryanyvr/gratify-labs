@@ -4,24 +4,27 @@ import { MonthlyDataTable } from "@/components/repricing/MonthlyDataTable";
 import { MonthlyTrendChart } from "@/components/repricing/MonthlyTrendChart";
 import { ScenarioWorkbench } from "@/components/repricing/ScenarioWorkbench";
 import { WaterfallWithPeriod } from "@/components/repricing/WaterfallWithPeriod";
+import { DEFAULT_TARGET_BPS } from "@/lib/repricing/constants";
 import {
   bpsColor,
   formatBPS,
   formatCurrency,
   formatEffRate,
   formatNumber,
+  formatSignedBPS,
   gapColor,
   gapStatus,
+  signColor,
+  statusChipClass,
 } from "@/lib/repricing/formatters";
+import { effectiveRate, getInitials } from "@/lib/repricing/metrics";
 import {
   getMerchantMonthly,
   getPartnerTargetBps,
 } from "@/lib/repricing/queries";
-import { assertNoSupabaseError, getRepricingSupabase } from "@/lib/repricing/supabase";
+import { fetchOrgRow } from "@/lib/repricing/supabase";
 import { cn } from "@/lib/utils";
 import type { PortfolioMerchant } from "@/lib/repricing/types";
-
-const ORG_ID = "00000000-0000-0000-0000-000000000001";
 
 export const dynamic = "force-dynamic";
 
@@ -33,37 +36,22 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
   const { merchantId: encodedMerchantId } = await params;
   const merchantId = decodeURIComponent(encodedMerchantId);
 
-  const [{ data: merchant, error }, monthlyData] = await Promise.all([
-    getRepricingSupabase()
-      .from("mv_portfolio_summary")
-      .select("*")
-      .eq("org_id", ORG_ID)
-      .eq("merchant_id", merchantId)
-      .single<PortfolioMerchant>(),
+  const [merchant, monthlyData] = await Promise.all([
+    fetchOrgRow<PortfolioMerchant>("mv_portfolio_summary", `Merchant profile (${merchantId})`, {
+      filters: { merchant_id: merchantId },
+    }),
     getMerchantMonthly(merchantId),
   ]);
 
-  assertNoSupabaseError(error, `Merchant profile (${merchantId})`);
-  if (!merchant) throw new Error(`Merchant not found: ${merchantId}`);
-
-  const targetBps = (await getPartnerTargetBps(merchant.partner_name, merchant.mcc)) ?? 62;
-  const effRate =
-    merchant.volume > 0 ? (merchant.total_fees + merchant.monthly_fees) / merchant.volume : 0;
+  const targetBps =
+    (await getPartnerTargetBps(merchant.partner_name, merchant.mcc)) ?? DEFAULT_TARGET_BPS;
+  const effRate = effectiveRate(merchant);
   const gap = merchant.markup_bps - targetBps;
   const status = gapStatus(gap);
-  const chipCls =
-    status === "On Target"
-      ? "gp-chip lg gp-chip-green"
-      : status === "Below Target"
-        ? "gp-chip lg gp-chip-yellow"
-        : "gp-chip lg gp-chip-red";
+  const chipCls = statusChipClass(status, "lg");
 
   const mccDescription = merchant.mcc_description ?? "—";
-  const initials = merchant.merchant_name
-    .split(" ")
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("");
+  const initials = getInitials(merchant.merchant_name);
 
   return (
     <div className="space-y-5">
@@ -131,7 +119,7 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
             <div
               className={cn(
                 "mt-1.5 text-[22px] font-semibold tabular-nums",
-                merchant.net_revenue >= 0 ? "text-gp-success-200" : "text-gp-error-100",
+                signColor(merchant.net_revenue),
               )}
             >
               {formatCurrency(merchant.net_revenue)}
@@ -160,8 +148,7 @@ export default async function RePricingMerchantPage({ params }: MerchantPageProp
                 gapColor(gap),
               )}
             >
-              {gap >= 0 ? "+" : ""}
-              {formatBPS(gap)}
+              {formatSignedBPS(gap)}
             </div>
           </div>
         </div>

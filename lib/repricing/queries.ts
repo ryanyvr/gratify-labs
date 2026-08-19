@@ -1,4 +1,5 @@
-import { assertNoSupabaseError, getRepricingSupabase } from "./supabase";
+import { assertNoSupabaseError, fetchOrgRows, orgQuery } from "./supabase";
+import { toBps } from "./metrics";
 import type {
   FeeDecomposition,
   MonthlySummary,
@@ -8,32 +9,21 @@ import type {
   PortfolioMerchant,
 } from "./types";
 
-const ORG_ID = "00000000-0000-0000-0000-000000000001";
-
 export async function getPortfolioSummary(): Promise<PortfolioMerchant[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_portfolio_summary")
-    .select("*")
-    .eq("org_id", ORG_ID)
-    .order("volume", { ascending: false });
-
-  assertNoSupabaseError(error, "getPortfolioSummary");
-  return (data ?? []) as PortfolioMerchant[];
+  return fetchOrgRows<PortfolioMerchant>("mv_portfolio_summary", "getPortfolioSummary", {
+    orderBy: { column: "volume", ascending: false },
+  });
 }
 
 export async function getPortfolioMonthly(): Promise<PortfolioChartPoint[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_monthly_summary")
-    .select("month, volume, markup")
-    .eq("org_id", ORG_ID)
-    .order("month", { ascending: true });
-
-  assertNoSupabaseError(error, "getPortfolioMonthly");
+  const rows = await fetchOrgRows<{ month: string; volume: number; markup: number }>(
+    "mv_monthly_summary",
+    "getPortfolioMonthly",
+    { select: "month, volume, markup", orderBy: { column: "month" } },
+  );
 
   const byMonth = new Map<string, { volume: number; markup: number }>();
-  for (const row of data ?? []) {
+  for (const row of rows) {
     const month = String(row.month);
     const existing = byMonth.get(month) ?? { volume: 0, markup: 0 };
     existing.volume += Number(row.volume);
@@ -46,102 +36,72 @@ export async function getPortfolioMonthly(): Promise<PortfolioChartPoint[]> {
     .map(([month, totals]) => ({
       month,
       volume: totals.volume,
-      markup_bps: totals.volume > 0 ? (totals.markup / totals.volume) * 10000 : 0,
+      markup_bps: toBps(totals.markup, totals.volume),
     }));
 }
 
 export async function getPartnerSummary(): Promise<PartnerSummary[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_partner_summary")
-    .select("*")
-    .eq("org_id", ORG_ID)
-    .order("total_volume", { ascending: false });
-
-  assertNoSupabaseError(error, "getPartnerSummary");
-  return (data ?? []) as PartnerSummary[];
+  return fetchOrgRows<PartnerSummary>("mv_partner_summary", "getPartnerSummary", {
+    orderBy: { column: "total_volume", ascending: false },
+  });
 }
 
 export async function getMerchantMonthly(merchantId: string): Promise<MonthlySummary[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_monthly_summary")
-    .select("*")
-    .eq("org_id", ORG_ID)
-    .eq("merchant_id", merchantId)
-    .order("month", { ascending: true });
-
-  assertNoSupabaseError(error, "getMerchantMonthly");
-  return (data ?? []) as MonthlySummary[];
+  return fetchOrgRows<MonthlySummary>("mv_monthly_summary", "getMerchantMonthly", {
+    filters: { merchant_id: merchantId },
+    orderBy: { column: "month" },
+  });
 }
 
 export async function getMerchantFeeDecomp(merchantId: string): Promise<FeeDecomposition[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_fee_decomposition")
-    .select("*")
-    .eq("org_id", ORG_ID)
-    .eq("merchant_id", merchantId)
-    .order("volume", { ascending: false });
-
-  assertNoSupabaseError(error, "getMerchantFeeDecomp");
-  return (data ?? []) as FeeDecomposition[];
+  return fetchOrgRows<FeeDecomposition>("mv_fee_decomposition", "getMerchantFeeDecomp", {
+    filters: { merchant_id: merchantId },
+    orderBy: { column: "volume", ascending: false },
+  });
 }
 
 export async function getMerchantNetworkFees(merchantId: string): Promise<NetworkFeeSummary[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_network_fee_summary")
-    .select("*")
-    .eq("org_id", ORG_ID)
-    .eq("merchant_id", merchantId)
-    .order("total_fee", { ascending: false });
-
-  assertNoSupabaseError(error, "getMerchantNetworkFees");
-  return (data ?? []) as NetworkFeeSummary[];
+  return fetchOrgRows<NetworkFeeSummary>("mv_network_fee_summary", "getMerchantNetworkFees", {
+    filters: { merchant_id: merchantId },
+    orderBy: { column: "total_fee", ascending: false },
+  });
 }
 
 export async function getPartnerMerchants(partnerName: string): Promise<PortfolioMerchant[]> {
-  const supabase = getRepricingSupabase();
-  const { data, error } = await supabase
-    .from("mv_portfolio_summary")
-    .select("*")
-    .eq("org_id", ORG_ID)
-    .eq("partner_name", partnerName)
-    .order("volume", { ascending: false });
-
-  assertNoSupabaseError(error, "getPartnerMerchants");
-  return (data ?? []) as PortfolioMerchant[];
+  return fetchOrgRows<PortfolioMerchant>("mv_portfolio_summary", "getPartnerMerchants", {
+    filters: { partner_name: partnerName },
+    orderBy: { column: "volume", ascending: false },
+  });
 }
 
 export async function getPartnerTargetBps(
   partnerName: string,
   mcc: number | null,
 ): Promise<number | null> {
-  const supabase = getRepricingSupabase();
-
-  const exactQuery = supabase
-    .from("partner_config")
-    .select("target_bps")
-    .eq("org_id", ORG_ID)
-    .eq("partner_name", partnerName);
+  const exactQuery = orgQuery("partner_config", {
+    select: "target_bps",
+    filters: { partner_name: partnerName },
+  });
 
   const { data: exactData, error: exactError } =
-    mcc === null ? await exactQuery.is("mcc", null).maybeSingle() : await exactQuery.eq("mcc", mcc).maybeSingle();
+    mcc === null
+      ? await exactQuery.is("mcc", null).maybeSingle()
+      : await exactQuery.eq("mcc", mcc).maybeSingle();
 
   assertNoSupabaseError(exactError, "getPartnerTargetBps (exact)");
-  if (exactData?.target_bps != null) {
-    return Number(exactData.target_bps);
+  const exactTarget = (exactData as { target_bps?: number | null } | null)?.target_bps;
+  if (exactTarget != null) {
+    return Number(exactTarget);
   }
 
-  const { data: fallbackData, error: fallbackError } = await supabase
-    .from("partner_config")
-    .select("target_bps")
-    .eq("org_id", ORG_ID)
-    .eq("partner_name", partnerName)
+  const { data: fallbackData, error: fallbackError } = await orgQuery("partner_config", {
+    select: "target_bps",
+    filters: { partner_name: partnerName },
+  })
     .is("mcc", null)
     .maybeSingle();
 
   assertNoSupabaseError(fallbackError, "getPartnerTargetBps (fallback)");
-  return fallbackData?.target_bps != null ? Number(fallbackData.target_bps) : null;
+  const fallbackTarget = (fallbackData as { target_bps?: number | null } | null)?.target_bps;
+  return fallbackTarget != null ? Number(fallbackTarget) : null;
 }

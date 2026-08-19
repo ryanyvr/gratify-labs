@@ -13,16 +13,9 @@ import {
   YAxis,
 } from "recharts";
 
+import { GP, chartAxisProps, chartLegendStyle, chartTooltipStyle } from "@/lib/repricing/chartTheme";
+import { formatMonthLabel } from "@/lib/repricing/formatters";
 import type { PortfolioChartPoint } from "@/lib/repricing/types";
-
-const GP = {
-  primary: "#0171FF",
-  primary0: "#E6F0FF",
-  success: "#40C4AA",
-  border: "#DFE1E6",
-  fg2: "#353849",
-  fg3: "#666D80",
-};
 
 interface PortfolioChartProps {
   data: PortfolioChartPoint[];
@@ -31,15 +24,10 @@ interface PortfolioChartProps {
 }
 
 export function PortfolioChart({ data, targetBps, title }: PortfolioChartProps) {
-  const formatted = useMemo(() => {
-    return data.map((point) => {
-      const [y, mo] = point.month.split("-");
-      const label = y && mo
-        ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(mo) - 1] + " '" + y.slice(2)
-        : point.month;
-      return { ...point, label };
-    });
-  }, [data]);
+  const formatted = useMemo(
+    () => data.map((point) => ({ ...point, label: formatMonthLabel(point.month) })),
+    [data],
+  );
 
   return (
     <div className="rounded-xl border border-border bg-white">
@@ -53,39 +41,20 @@ export function PortfolioChart({ data, targetBps, title }: PortfolioChartProps) 
         <ResponsiveContainer width="100%" height={260}>
           <ComposedChart data={formatted} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
             <CartesianGrid stroke={GP.border} vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fill: GP.fg3, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-            />
+            <XAxis dataKey="label" {...chartAxisProps} />
             <YAxis
               yAxisId="left"
-              tick={{ fill: GP.fg3, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
+              {...chartAxisProps}
               tickFormatter={(v: number) => `$${(v / 1000).toFixed(0)}k`}
             />
             <YAxis
               yAxisId="right"
               orientation="right"
-              tick={{ fill: GP.fg3, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
+              {...chartAxisProps}
               tickFormatter={(v: number) => `${v.toFixed(0)} bps`}
             />
-            <Tooltip
-              contentStyle={{
-                borderRadius: 8,
-                border: `1px solid ${GP.border}`,
-                fontSize: 12,
-                fontFamily: "Inter Tight, sans-serif",
-              }}
-            />
-            <Legend
-              iconType="circle"
-              wrapperStyle={{ fontSize: 11, fontFamily: "Inter Tight, sans-serif", color: GP.fg2, paddingTop: 16 }}
-            />
+            <Tooltip contentStyle={chartTooltipStyle} />
+            <Legend iconType="circle" wrapperStyle={chartLegendStyle} />
             <Bar
               yAxisId="left"
               dataKey="volume"
