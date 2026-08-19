@@ -49,6 +49,16 @@ vercel link
 vercel env pull .env.local --yes
 ```
 
+## Tests
+
+Unit tests live in `tests/` and run with Vitest (node environment, no dev server or database needed):
+
+```bash
+npm test              # run once
+npm run test:watch    # watch mode
+npm run test:coverage # coverage for lib/
+```
+
 ## Project structure
 
 - `app/page.tsx`: placeholder home page rendering `Gratify Labs`
