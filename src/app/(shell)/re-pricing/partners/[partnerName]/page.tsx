@@ -3,12 +3,16 @@ import { MerchantTable } from "@/components/repricing/MerchantTable";
 import { Badge } from "@/components/ui/badge";
 import { KPICard } from "@/components/repricing/ui/KPICard";
 import { PageHeader } from "@/components/repricing/ui/PageHeader";
-import { bpsColor, formatBPS, formatCurrency, formatNumber } from "@/lib/repricing/formatters";
+import {
+  bpsColor,
+  formatBPS,
+  formatCurrency,
+  formatNumber,
+  formatSignedBPS,
+} from "@/lib/repricing/formatters";
 import { getPartnerMerchants } from "@/lib/repricing/queries";
-import { assertNoSupabaseError, getRepricingSupabase } from "@/lib/repricing/supabase";
+import { fetchOrgRow } from "@/lib/repricing/supabase";
 import type { PartnerSummary } from "@/lib/repricing/types";
-
-const ORG_ID = "00000000-0000-0000-0000-000000000001";
 
 export const dynamic = "force-dynamic";
 
@@ -20,20 +24,12 @@ export default async function RePricingPartnerPage({ params }: PartnerPageProps)
   const { partnerName: encoded } = await params;
   const partnerName = decodeURIComponent(encoded);
 
-  const [{ data: partner, error }, merchants] = await Promise.all([
-    getRepricingSupabase()
-      .from("mv_partner_summary")
-      .select("*")
-      .eq("org_id", ORG_ID)
-      .eq("partner_name", partnerName)
-      .single<PartnerSummary>(),
+  const [partner, merchants] = await Promise.all([
+    fetchOrgRow<PartnerSummary>("mv_partner_summary", `Partner summary (${partnerName})`, {
+      filters: { partner_name: partnerName },
+    }),
     getPartnerMerchants(partnerName),
   ]);
-
-  assertNoSupabaseError(error, `Partner summary (${partnerName})`);
-  if (!partner) {
-    throw new Error(`Partner not found: ${partnerName}`);
-  }
 
   return (
     <div className="space-y-6">
@@ -56,7 +52,7 @@ export default async function RePricingPartnerPage({ params }: PartnerPageProps)
           <p className="text-[13px] font-medium text-[#6B7280]">BPS Variance</p>
           <div className="mt-2">
             <Badge variant={partner.bps_variance <= 0 ? "success" : "danger"}>
-              {`${partner.bps_variance >= 0 ? "+" : ""}${partner.bps_variance.toFixed(1)}`}
+              {formatSignedBPS(partner.bps_variance)}
             </Badge>
           </div>
         </div>

@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 
-import { formatBPS, formatCurrency, formatEffRate } from "@/lib/repricing/formatters";
+import { bpsColor, formatBPS, formatCurrency, formatEffRate } from "@/lib/repricing/formatters";
+import { resolveTargetBps } from "@/lib/repricing/metrics";
 import { cn } from "@/lib/utils";
 import type { PartnerSummary } from "@/lib/repricing/types";
 
@@ -21,7 +22,7 @@ export function PartnerCards({ data, selected, onSelect }: PartnerCardsProps) {
   return (
     <div className="mb-6 grid grid-cols-3 gap-4">
       {data.map((partner) => {
-        const targetBps = partner.target_bps ?? 62;
+        const targetBps = resolveTargetBps(partner);
         const avgEffRate =
           partner.total_volume > 0 ? partner.total_fees / partner.total_volume : 0;
         const onTgt = partner.actual_bps >= targetBps;
@@ -101,7 +102,7 @@ export function PartnerCards({ data, selected, onSelect }: PartnerCardsProps) {
                 <div
                   className={cn(
                     "mt-0.5 text-[16px] font-semibold tabular-nums",
-                    onTgt ? "text-gp-success-200" : "text-gp-error-100",
+                    bpsColor(partner.actual_bps, targetBps),
                   )}
                 >
                   {formatBPS(partner.actual_bps)}

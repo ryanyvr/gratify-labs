@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-import { formatBPS, formatCurrency } from "@/lib/repricing/formatters";
+import { DEFAULT_TARGET_BPS } from "@/lib/repricing/constants";
+import { bpsColor, formatBPS, formatCurrency } from "@/lib/repricing/formatters";
+import { resolveTargetBps } from "@/lib/repricing/metrics";
 import { cn } from "@/lib/utils";
 
 interface LeaderboardEntry {
@@ -19,7 +21,11 @@ interface LeaderboardProps {
   title?: string;
 }
 
-export function Leaderboard({ data, targetBps = 62, title = "Top merchants" }: LeaderboardProps) {
+export function Leaderboard({
+  data,
+  targetBps = DEFAULT_TARGET_BPS,
+  title = "Top merchants",
+}: LeaderboardProps) {
   const router = useRouter();
   const top5 = [...data].sort((a, b) => b.volume - a.volume).slice(0, 5);
 
@@ -33,8 +39,7 @@ export function Leaderboard({ data, targetBps = 62, title = "Top merchants" }: L
         <table className="w-full border-collapse">
           <tbody>
             {top5.map((merchant, index) => {
-              const target = merchant.target_bps ?? targetBps;
-              const onTgt = merchant.markup_bps >= target;
+              const target = resolveTargetBps(merchant, targetBps);
 
               return (
                 <tr
@@ -56,7 +61,7 @@ export function Leaderboard({ data, targetBps = 62, title = "Top merchants" }: L
                   <td
                     className={cn(
                       "border-b border-gp-divider px-3 py-2.5 text-right text-[13px] font-semibold tabular-nums",
-                      onTgt ? "text-gp-success-200" : "text-gp-error-100",
+                      bpsColor(merchant.markup_bps, target),
                     )}
                   >
                     {formatBPS(merchant.markup_bps)} bps

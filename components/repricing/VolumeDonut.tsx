@@ -2,6 +2,7 @@
 
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatCurrency } from "@/lib/repricing/formatters";
+import { sumBy } from "@/lib/repricing/metrics";
 import type { MonthlySummary } from "@/lib/repricing/types";
 
 interface VolumeDonutProps {
@@ -9,8 +10,8 @@ interface VolumeDonutProps {
 }
 
 export function VolumeDonut({ data }: VolumeDonutProps) {
-  const cpVolume = data.reduce((sum, row) => sum + row.cp_volume, 0);
-  const cnpVolume = data.reduce((sum, row) => sum + row.cnp_volume, 0);
+  const cpVolume = sumBy(data, (row) => row.cp_volume);
+  const cnpVolume = sumBy(data, (row) => row.cnp_volume);
   const total = cpVolume + cnpVolume;
 
   const chartData = [

@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { ORG_ID } from "./constants";
+
 let client: SupabaseClient | null = null;
 
 /** PostgREST errors are plain objects; throwing them breaks Next.js error UI. */
@@ -50,4 +52,53 @@ export function getRepricingSupabase(): SupabaseClient {
   }
   client = createClient(supabaseUrl, supabaseKey);
   return client;
+}
+
+export interface OrgQueryOptions {
+  /** PostgREST select list; defaults to every column. */
+  select?: string;
+  /** Extra equality filters applied on top of the org scope. */
+  filters?: Record<string, string | number>;
+  orderBy?: { column: string; ascending?: boolean };
+}
+
+/** Org-scoped select builder — every repricing view is keyed by `org_id`. */
+export function orgQuery(table: string, options: Omit<OrgQueryOptions, "orderBy"> = {}) {
+  let query = getRepricingSupabase()
+    .from(table)
+    .select(options.select ?? "*")
+    .eq("org_id", ORG_ID);
+
+  for (const [column, value] of Object.entries(options.filters ?? {})) {
+    query = query.eq(column, value);
+  }
+
+  return query;
+}
+
+export async function fetchOrgRows<T>(
+  table: string,
+  context: string,
+  { orderBy, ...queryOptions }: OrgQueryOptions = {},
+): Promise<T[]> {
+  const query = orgQuery(table, queryOptions);
+  const { data, error } = await (orderBy
+    ? query.order(orderBy.column, { ascending: orderBy.ascending ?? true })
+    : query);
+  assertNoSupabaseError(error, context);
+  return (data ?? []) as T[];
+}
+
+/** Single org-scoped row; throws with `context` when the row is missing. */
+export async function fetchOrgRow<T>(
+  table: string,
+  context: string,
+  options: Omit<OrgQueryOptions, "orderBy"> = {},
+): Promise<T> {
+  const { data, error } = await orgQuery(table, options).single();
+  assertNoSupabaseError(error, context);
+  if (!data) {
+    throw new Error(`${context}: no matching row`);
+  }
+  return data as T;
 }

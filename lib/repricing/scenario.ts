@@ -1,3 +1,5 @@
+import { BPS_PER_UNIT } from "./constants";
+import { scopeToPeriod, sumBy, toBps } from "./metrics";
 import type { MonthlySummary } from "./types";
 
 export const PRODUCTS = [
@@ -83,22 +85,21 @@ export interface ScenarioResult {
 }
 
 export function aggregateLTM(months: MonthlySummary[], period: number): LTMAggregation {
-  const sorted = [...months].sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
-  const scoped = period === 0 ? sorted : sorted.slice(-period);
+  const scoped = scopeToPeriod(months, period);
 
-  const txns = scoped.reduce((acc, row) => acc + row.txn_count, 0);
-  const vol = scoped.reduce((acc, row) => acc + row.volume, 0);
-  const fees = scoped.reduce((acc, row) => acc + row.total_fees, 0);
-  const ic = scoped.reduce((acc, row) => acc + row.interchange, 0);
-  const mf = scoped.reduce((acc, row) => acc + row.monthly_fees, 0);
-  const nw = scoped.reduce((acc, row) => acc + row.network_costs, 0);
-  const nr = scoped.reduce((acc, row) => acc + row.net_revenue, 0);
-  const markup = scoped.reduce((acc, row) => acc + row.markup, 0);
+  const txns = sumBy(scoped, (row) => row.txn_count);
+  const vol = sumBy(scoped, (row) => row.volume);
+  const fees = sumBy(scoped, (row) => row.total_fees);
+  const ic = sumBy(scoped, (row) => row.interchange);
+  const mf = sumBy(scoped, (row) => row.monthly_fees);
+  const nw = sumBy(scoped, (row) => row.network_costs);
+  const nr = sumBy(scoped, (row) => row.net_revenue);
+  const markup = sumBy(scoped, (row) => row.markup);
 
   const fs = markup + mf;
-  const fsBps = vol > 0 ? (fs / vol) * 10000 : 0;
+  const fsBps = toBps(fs, vol);
   const allInER = vol > 0 ? (fees + mf) / vol : 0;
-  const nrBps = vol > 0 ? (nr / vol) * 10000 : 0;
+  const nrBps = toBps(nr, vol);
 
   return { txns, vol, fees, ic, mf, nw, nr, markup, fs, fsBps, allInER, nrBps };
 }
@@ -125,13 +126,13 @@ export function computeScenario(sc: Scenario, ltm: LTMAggregation): ScenarioResu
   const curRev = ltm.fs;
   const bpsAdj = curBps * (sc.marginPct / 100);
   const newBps = curBps + bpsAdj;
-  const mkRev = (newBps / 10000) * ltm.vol;
+  const mkRev = (newBps / BPS_PER_UNIT) * ltm.vol;
   const txRev = sc.txnFee * ltm.txns;
   const prodRev = getProdRev(sc.p1, ltm.vol) + getProdRev(sc.p2, ltm.vol) + getProdRev(sc.p3, ltm.vol);
   const totRev = mkRev + txRev + prodRev;
   const chg = totRev - curRev;
   const comp = curRev > 0 ? Math.max(0, (curRev - (mkRev + txRev)) / curRev) : 0;
-  const newNrBps = ltm.vol > 0 ? ((ltm.nr + chg) / ltm.vol) * 10000 : 0;
+  const newNrBps = toBps(ltm.nr + chg, ltm.vol);
   const newAllInER = ltm.vol > 0 ? (ltm.fees + ltm.mf + chg) / ltm.vol : 0;
 
   let approval: ScenarioResult["approval"] = "OK";

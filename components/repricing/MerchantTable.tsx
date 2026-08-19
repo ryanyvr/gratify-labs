@@ -3,7 +3,17 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { formatBPS, formatCurrency, formatCurrencyExact, gapColor, gapStatus } from "@/lib/repricing/formatters";
+import {
+  bpsColor,
+  formatBPS,
+  formatCurrency,
+  formatSignedBPS,
+  gapColor,
+  gapStatus,
+  signColor,
+  statusChipClass,
+} from "@/lib/repricing/formatters";
+import { bpsGap, getInitials, resolveTargetBps } from "@/lib/repricing/metrics";
 import { cn } from "@/lib/utils";
 import type { PortfolioMerchant } from "@/lib/repricing/types";
 
@@ -14,11 +24,8 @@ interface MerchantTableProps {
 
 type SortCol = "name" | "partner" | "volume" | "markup_bps" | "net_rev" | "target" | "gap" | "status";
 
-function getTargetBps(row: PortfolioMerchant): number {
-  return row.target_bps ?? 62;
-}
 function getGap(row: PortfolioMerchant): number {
-  return row.markup_bps - getTargetBps(row);
+  return bpsGap(row.markup_bps, row);
 }
 
 export function MerchantTable({ data, embedded }: MerchantTableProps) {
@@ -35,7 +42,7 @@ export function MerchantTable({ data, embedded }: MerchantTableProps) {
         case "volume": va = a.volume; vb = b.volume; break;
         case "markup_bps": va = a.markup_bps; vb = b.markup_bps; break;
         case "net_rev": va = a.net_revenue; vb = b.net_revenue; break;
-        case "target": va = getTargetBps(a); vb = getTargetBps(b); break;
+        case "target": va = resolveTargetBps(a); vb = resolveTargetBps(b); break;
         case "gap": va = getGap(a); vb = getGap(b); break;
         case "status": va = gapStatus(getGap(a)); vb = gapStatus(getGap(b)); break;
         default: va = 0; vb = 0;
@@ -83,12 +90,11 @@ export function MerchantTable({ data, embedded }: MerchantTableProps) {
         </thead>
         <tbody>
           {sorted.map((row) => {
-            const target = getTargetBps(row);
+            const target = resolveTargetBps(row);
             const gap = getGap(row);
             const status = gapStatus(gap);
-            const onTgt = row.markup_bps >= target;
-            const chipCls = status === "On Target" ? "gp-chip gp-chip-green" : status === "Below Target" ? "gp-chip gp-chip-yellow" : "gp-chip gp-chip-red";
-            const initials = row.merchant_name.split(" ").map((w) => w[0]).slice(0, 2).join("");
+            const chipCls = statusChipClass(status);
+            const initials = getInitials(row.merchant_name);
 
             return (
               <tr
@@ -113,17 +119,17 @@ export function MerchantTable({ data, embedded }: MerchantTableProps) {
                 <td className="border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums tracking-[0.24px] text-gp-fg-1">
                   {formatCurrency(row.volume)}
                 </td>
-                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-bold tabular-nums", onTgt ? "text-gp-success-200" : "text-gp-error-100")}>
+                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-bold tabular-nums", bpsColor(row.markup_bps, target))}>
                   {formatBPS(row.markup_bps)}
                 </td>
-                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums", row.net_revenue >= 0 ? "text-gp-success-200" : "text-gp-error-100")}>
+                <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums", signColor(row.net_revenue))}>
                   {formatCurrency(row.net_revenue)}
                 </td>
                 <td className="border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-medium tabular-nums text-gp-fg-3">
                   {formatBPS(target)}
                 </td>
                 <td className={cn("border-b border-gp-divider px-5 py-3.5 text-right text-[14px] font-bold tabular-nums", gapColor(gap))}>
-                  {gap >= 0 ? "+" : ""}{formatBPS(gap)}
+                  {formatSignedBPS(gap)}
                 </td>
                 <td className="border-b border-gp-divider px-5 py-3.5">
                   <span className={chipCls}>{status}</span>

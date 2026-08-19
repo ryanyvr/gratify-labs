@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { formatBPS, formatCurrency, formatCurrencyExact, formatEffRate, formatNumber } from "@/lib/repricing/formatters";
+import { effectiveRate, sortByMonth, toBps } from "@/lib/repricing/metrics";
 import type { MonthlySummary } from "@/lib/repricing/types";
 
 interface MonthlyDataTableProps {
@@ -14,14 +15,12 @@ export function MonthlyDataTable({ data }: MonthlyDataTableProps) {
 
   const rows = useMemo(
     () =>
-      [...data]
-        .sort((a, b) => a.month.localeCompare(b.month))
-        .map((row) => {
-          const effRate = row.volume > 0 ? (row.total_fees + row.monthly_fees) / row.volume : 0;
-          const nrBps = row.volume > 0 ? (row.net_revenue / row.volume) * 10000 : 0;
-          const mkBps = row.volume > 0 ? (row.markup / row.volume) * 10000 : 0;
-          return { ...row, effRate, nrBps, mkBps };
-        }),
+      sortByMonth(data).map((row) => ({
+        ...row,
+        effRate: effectiveRate(row),
+        nrBps: toBps(row.net_revenue, row.volume),
+        mkBps: toBps(row.markup, row.volume),
+      })),
     [data],
   );
 
